@@ -1,7 +1,7 @@
 {
- "active": "mac",
- "draining_to": "thinkpad",
- "epoch": 3,
+ "active": "thinkpad",
+ "draining_to": null,
+ "epoch": 4,
  "hosts": {
   "mac": {
    "added": 1798812551.4901388,
@@ -12,6 +12,6 @@
    "os": "linux"
   }
  },
- "state": "draining",
- "updated": 1798818870.1734297
+ "state": "active",
+ "updated": 1798819019.661765
 }
