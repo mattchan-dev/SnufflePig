@@ -107,7 +107,7 @@ h2 {font-size:21px;letter-spacing:-.5px}
 .chooser {display:flex;flex-direction:column;padding-bottom:10px}
 .chooser .filters {margin:20px 0 6px}
 .chooser #filter {padding:0 14px;min-width:0}
-.chooser select {max-width:45%}
+.chooser select {flex:0 0 auto;width:128px;max-width:45%}
 .choices {overflow:auto;scrollbar-color:#425263 transparent;flex:1 1 0;min-height:300px;margin:0 -12px}
 .bulk,.chooser label,.actions,#approval {display:flex;align-items:center;gap:12px}
 .chooser label,#approval {cursor:pointer;padding:12px;line-height:1.35;font-weight:590;letter-spacing:-.12px}
@@ -148,8 +148,7 @@ dialog::backdrop {background:#070c14cc}
 @media(max-width:880px){
   .workspace {grid-template-columns:minmax(0,1fr)}
   .choices {flex:auto;min-height:0;max-height:330px}
-  .actions {position:sticky;bottom:0;background:#10151c;padding-block:12px}
-  dialog .actions {position:static;background:transparent}
+  .actions {padding-block:12px}
 }
 @media(max-width:580px){
   nav {gap:20px;flex-basis:100%;height:35px}
