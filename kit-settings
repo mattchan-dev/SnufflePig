@@ -3,7 +3,7 @@ role     owner       github=MattChanTK
 role     agent       github=mattchantk-agent
 role     gatekeeper  app=kit-gatekeeper  can-write=main
 target   main        check=full-check  approver=owner  signing-role=gatekeeper
-option   repo            mattchan-dev/snufflepig
+option   repo            mattchan-dev/SnufflePig
 option   release-source  mattchan-dev/dev-kit-2
 option   quick-check     runner
 option   backlog-prefix  B
