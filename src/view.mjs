@@ -26,7 +26,7 @@ export function configurationView({ title, steps, scope, excludes, notice }) {
   ${notice ? `<p class="notice">${escapeText(notice)}</p>` : ''}`
 }
 
-export function newRun({ product, scenarios, configuration, paid }) {
+export function newRun({ product, scenarios, configuration, paid }, version) {
   const groups = [...new Set(scenarios.map(item => item.group).filter(Boolean))]
   return page({ product, title: 'New test run', studio: true, active: true }, `
   <div class="heading"><h1>New test run</h1></div>
@@ -46,7 +46,7 @@ export function newRun({ product, scenarios, configuration, paid }) {
     <section class="panel setup"><div class="eyebrow">Configuration</div>${configurationView(configuration)}</section>
   </div>
   <div class="actions"><div><b id="summary"></b><small>${paid ? 'Paid services · Review costs before approving' : 'Local test · No charge'}</small></div>
-    <button class="primary" id="review" disabled>Review run <span aria-hidden="true">→</span></button></div>
+    <button class="primary" id="review" data-version="${version}" disabled>Review run <span aria-hidden="true">→</span></button></div>
   <p id="status" role="status"></p>
   <dialog aria-labelledby="review-title"><h2 id="review-title">Review run</h2>
     <p>${escapeText(configuration.title)}</p><ul id="selected"></ul><div id="estimate"></div>

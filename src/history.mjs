@@ -33,7 +33,7 @@ function entryRow(run, item) {
   const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   const tone = item.status === 'pass' ? 'good' : item.status === 'fail' ? 'miss' : 'other'
   const version = reviewVersion(item)
-  const search = [run.id, item.revision, item.keywords, item.hint].join(' ')
+  const search = [item.revision, item.keywords, item.hint].join(' ')
   return `<li class="entry" data-outcome="${escapeText(item.outcome)}" data-key="${escapeText(search)}">
     <div class="scenario">
       <span class="play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
@@ -92,10 +92,12 @@ export function historyPage({ product, groups, unavailable = [], selected, studi
       const rows = [...document.querySelectorAll('.entry')];
       const keys = rows.map(row => (row.dataset.key + ' ' + row.textContent).toLowerCase().replace(/\\s+/g,' '));
       function filter() {
-        const words = search.value.trim().toLowerCase().split(/\\s+/);
+        const query = search.value.trim().toLowerCase();
+        const words = query.split(/\\s+/);
         let visible = 0;
         rows.forEach((row, i) => {
-          row.hidden = !!((outcome.value && row.dataset.outcome !== outcome.value) || words.some(word => !keys[i].includes(word)));
+          const matches = words.every(word => keys[i].includes(word)) || row.closest('.group').id.toLowerCase().includes(query);
+          row.hidden = !!((outcome.value && row.dataset.outcome !== outcome.value) || !matches);
           if (!row.hidden) visible++;
         });
         for (const group of document.querySelectorAll('.group')) group.hidden = !group.querySelector('.entry:not([hidden])')

@@ -6,7 +6,7 @@ last-confirmed: codex-kit-release-20
 
 The example varies a single pressure reading while holding a fictional pear.
 
-- `examples/adapters/pear.mjs`: Validates a case, drives the toy, records its commands and checks the first hug. Supplies the setup and pressure choices to Studio.
+- `examples/adapters/pear.mjs`: Drives the toy, checks the first hug duration and records the hug count. Supplies the setup and pressure choices to Studio.
 
 - `examples/pear.mjs`: Decides when to hug and when to rest.
 

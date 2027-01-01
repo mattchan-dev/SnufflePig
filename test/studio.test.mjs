@@ -8,6 +8,13 @@ import { runPlan } from 'snufflepig'
 import * as adapter from '../examples/adapters/pear.mjs'
 import { createPlanStudio } from '../src/plan-studio.mjs'
 
+const configuration = { title: 'Synthetic setup', steps: [], scope: 'Local inputs', excludes: 'Providers' }
+
+async function pageVersion(get) {
+  const html = await (await get('/new')).text()
+  return html.match(/data-version="([a-f0-9]+)"/)[1]
+}
+
 async function client(context, server) {
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve))
   context.after(() => server.close())
@@ -24,20 +31,21 @@ test('paid batches require a fresh one-use approval of the exact server-side pla
   const executed = []
   let price = 1
   const server = createStudioServer({
-    catalog: () => ({ scenarios: [{ id: 'one' }, { id: 'two' }, { id: 'three', disabled: 'Unavailable' }], paid: true }),
+    catalog: () => ({ configuration, scenarios: [{ id: 'one' }, { id: 'two' }, { id: 'three', disabled: 'Unavailable' }], paid: true }),
     preview: selection => ({ summary: 'Estimate ' + selection.length * price, privateField: 'internal' }),
     execute: batch => { executed.push(batch.selection); return '/' }
   })
   const { get, post } = await client(context, server)
+  const version = await pageVersion(get)
   async function preview() {
-    const plan = await (await post('/preview', { selection: ['two', 'one'] })).json()
+    const plan = await (await post('/preview', { selection: ['two', 'one'], version })).json()
     assert.equal(plan.privateField, undefined)
     return plan.ticket
   }
   for (const selection of [[], ['one', 'one'], ['three'], ['unknown']]) {
-    assert.equal((await post('/preview', { selection })).status, 400)
+    assert.equal((await post('/preview', { selection, version })).status, 400)
   }
-  assert.equal((await post('/preview', { selection: ['one'] }, 'https://example.invalid')).status, 403)
+  assert.equal((await post('/preview', { selection: ['one'], version }, 'https://example.invalid')).status, 403)
   const missing = await preview()
   assert.equal((await post('/start', { ticket: missing })).status, 400)
   const stale = await preview()
@@ -52,7 +60,44 @@ test('paid batches require a fresh one-use approval of the exact server-side pla
   assert.deepEqual(executed, [['two', 'one']])
 })
 
-test('the offline pear runs one selected pressure case, stores it once and opens the report', async context => {
+test('a changed setup or scenario with the same ID and price invalidates review and start', async context => {
+  const scenario = { id: 'one', label: 'Example', detail: 'Old detail' }
+  const setup = { ...configuration }
+  const executed = []
+  const { get, post } = await client(context, createStudioServer({
+    catalog: () => ({ configuration: setup, scenarios: [scenario], paid: true }),
+    preview: () => ({ summary: 'One credit' }),
+    execute: batch => { executed.push(batch.selection); return '/' }
+  }))
+  const selection = ['one']
+  assert.equal((await post('/preview', { selection })).status, 400)
+  for (const change of [() => { setup.title = 'Revised setup' }, () => { scenario.detail = 'New detail' }]) {
+    const version = await pageVersion(get)
+    const { ticket } = await (await post('/preview', { selection, version })).json()
+    assert.ok(ticket)
+    change()
+    assert.equal((await post('/start', { ticket, approval: true })).status, 400)
+    const stale = await post('/preview', { selection, version })
+    assert.equal(stale.status, 400)
+    assert.match((await stale.json()).error, /Reload/)
+  }
+  assert.deepEqual(executed, [])
+})
+
+test('an asynchronous review error leaves the next request usable', async context => {
+  const { get } = await client(context, createStudioServer({
+    async review(request, response) {
+      if (request.url === '/bad') throw new Error('Private details')
+      response.end('History')
+    }
+  }))
+  const failure = await get('/bad')
+  assert.equal(failure.status, 422)
+  assert.doesNotMatch(await failure.text(), /Private details/)
+  assert.equal(await (await get('/')).text(), 'History')
+})
+
+test('the offline pear passes only the selected pressure case to the runner and opens the report', async context => {
   const directory = mkdtempSync(join(tmpdir(), 'pear-studio-'))
   context.after(() => rmSync(directory, { recursive: true, force: true }))
   const cases = [{ dipKPa: 0.8 }, { dipKPa: 0.7 }]
@@ -66,7 +111,7 @@ test('the offline pear runs one selected pressure case, stores it once and opens
   assert.match(page, /CrochetBot/)
   assert.match(page, /0\.7 kPa/)
   assert.match(page, /Local test · No charge/)
-  const preview = await (await post('/preview', { selection: ['1'] })).json()
+  const preview = await (await post('/preview', { selection: ['1'], version: await pageVersion(get) })).json()
   assert.equal(preview.paid, false)
   assert.equal((await post('/start', { ticket: preview.ticket })).status, 202)
   assert.equal((await (await get('/status')).json()).phase, 'complete')
@@ -80,7 +125,7 @@ test('the offline pear runs one selected pressure case, stores it once and opens
   assert.equal((await get('/run/bad/report')).status, 404)
 })
 
-test('history escapes adapter fields and skips unavailable recordings', () => {
+test('history escapes adapter fields and unavailable recording names', () => {
   const html = historyPage({ product: '<name>', unavailable: ['<bad>'], groups: [{
     started: 1, id: 'record', items: [{ label: '<script>bad', outcome: '"<b>', subtitle: '', href: '/example' }]
   }] })
@@ -92,17 +137,17 @@ test('blocked previews and concurrent batches never reach execution', async cont
   let blocked = 'Missing provider'
   const execution = Promise.withResolvers()
   const { get, post } = await client(context, createStudioServer({
-    catalog: () => ({ scenarios: [{ id: 'example' }], paid: true }),
+    catalog: () => ({ configuration, scenarios: [{ id: 'example' }], paid: true }),
     preview: () => ({ summary: 'One case', blocked }),
     execute: () => execution.promise
   }))
-  const selection = ['example']
-  const first = await (await post('/preview', { selection })).json()
+  const request = { selection: ['example'], version: await pageVersion(get) }
+  const first = await (await post('/preview', request)).json()
   assert.equal((await post('/start', { ticket: first.ticket, approval: true })).status, 400)
   blocked = undefined
-  const second = await (await post('/preview', { selection })).json()
+  const second = await (await post('/preview', request)).json()
   assert.equal((await post('/start', { ticket: second.ticket, approval: true })).status, 202)
-  assert.equal((await post('/preview', { selection })).status, 409)
+  assert.equal((await post('/preview', request)).status, 409)
   execution.reject(new Error('Private details'))
   const state = await (await get('/status')).json()
   assert.equal(state.phase, 'failed')

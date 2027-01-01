@@ -60,7 +60,7 @@ review.onclick = async () => {
   busy = true
   refresh()
   try {
-    pending = await post('/preview', { selection })
+    pending = await post('/preview', { selection, version: review.dataset.version })
     if (JSON.stringify(selection) !== JSON.stringify(selected().map(item => item.value))) throw new Error('Selection changed. Review again.')
     find('#selected').replaceChildren(...selected().map(input => {
       const row = document.createElement('li')

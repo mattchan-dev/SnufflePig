@@ -69,9 +69,9 @@ export const studio = {
     steps: [
       { label: 'Pressure sensor', detail: 'One sample changes during a six-second hold', type: 'Simulated', simulated: true },
       { label: 'Hug decision', detail: 'Local JavaScript pear example', type: 'Model' },
-      { label: 'Hug and rest commands', detail: 'Record the commands on a virtual clock', type: 'Observed' }
+      { label: 'Hug and rest commands', detail: 'Count hugs on a virtual clock. A second hug raises a question.', type: 'Observed' }
     ],
-    scope: 'First hug duration and number of hug commands',
+    scope: 'First hug lasts at most four seconds',
     excludes: 'Physical motion, sensor accuracy and hardware'
   },
   describe({ setup }) {

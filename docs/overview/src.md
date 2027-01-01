@@ -20,6 +20,6 @@ The root command `snuffle.mjs` calls the shared runner with the example project 
 
 - `src/studio.css`: Styles the shared setup and history pages.
 
-- `src/studio.mjs`: Serves the loopback interface and checks one-use approvals against a fresh preview before launching a batch.
+- `src/studio.mjs`: Serves the loopback interface. Checks the displayed catalog at review and start, then compares the approved batch with a fresh preview.
 
 - `src/view.mjs`: Draws the configuration, scenario selector and review dialog.
