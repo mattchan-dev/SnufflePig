@@ -60,7 +60,7 @@ The agent can start with four scenarios already in the playground. Each one runs
 
 ![A pat registers at 82 percent while squeeze pressure is 3.40 kPa. The C++ behavior still requests a hug with both arms at 100 percent.](images/demos/pear.png)
 
-**Look at the two pats.** Both have 82% intensity. The first registers during the hug, and the pear keeps hugging. After release, the second makes one arm wiggle. Now the team has a design question. Should the pear acknowledge the first pat in some other way?
+**Did the pear notice the pat?** At 1.3 seconds, the event log shows a tap at 82% intensity. Both arm targets still say 100% and the gesture is **Hug**. Try the same pat just after release and compare the response. How should the pear acknowledge a pat when its arms are busy?
 
 ### Try your own gesture, then replay it
 
@@ -95,7 +95,7 @@ PressZero supplies the scenario, browser and server. Its local test uses a simul
 
 At 40 seconds the business **offers** a transfer. Eight seconds later the call ends. The timeline never confirms that the transfer happened or that the bank opened a dispute.
 
-Switch back to **All sources** and select **Goal missed**. The older Bug Hunt call has a saved score of 2/5. The viewer reads that grade in place. The newer checks tell us whether the call ended and where audio went. We still need to find out whether the caller got further.
+Switch back to **All sources** and select **Goal missed**. The older Bug Hunt call has a saved score of 2/5. The viewer reads that grade in place. The newer view reports **Call completion** and **Private routing** as passing. Actual audio delivery remains unverified here. To check what each participant heard, you’d need a recording from their side. We still need to find out whether the caller got further.
 
 **What to try next.** Ask the agent to draft two versions of the conversation. In one, the disputes team answers. In the other, the call drops during the transfer. What should the app tell the caller in each case?
 
