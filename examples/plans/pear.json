@@ -1,0 +1,9 @@
+{
+  "product": "pear",
+  "scenario": "continuous-squeeze",
+  "setup": "simulated-pressure",
+  "cases": [
+    { "dipKPa": 0.8 },
+    { "dipKPa": 0.7 }
+  ]
+}

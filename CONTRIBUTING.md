@@ -1,0 +1,56 @@
+# Contributing to SnufflePig
+
+Use Node.js 22 or later and a trusted checkout. There are no package dependencies.
+
+```sh
+node --test test/*.test.mjs
+node snuffle.mjs run pear
+```
+
+## Add a product example
+
+1. Choose one user action and one response. Start with a small local fixture. Keep product-specific behavior in your own project.
+2. Copy [the pear plan](examples/plans/pear.json) and [adapter](examples/adapters/pear.mjs) under the same new base name in their respective directories, using lowercase letters, digits or hyphens. Keep the plan declarative. SnufflePig imports matching adapter modules as trusted JavaScript.
+3. Export `description` with the product, scope, scenario, setup, checks, inputs, limits and exclusions. In `resolveCase`, validate units and ranges, then return the scenario parameters and setup. Preview it with `node snuffle.mjs plan NAME`.
+4. In `run(root, request)`, start with fresh state, supply the inputs, observe the actual outputs and apply the named rules. Return the trace, result, source and observed signal names. The [recording contract](BLUEPRINT.md#recordings) describes each field.
+5. Test a good response, a bad one and incomplete evidence. Include the smallest case that reveals a difference. Run `node snuffle.mjs run NAME` and read its output with `brief` or `inspect`.
+
+## Use your own project
+
+Keep `plans/` and `adapters/` together in a trusted directory, for example `../my-product/testing/`. Add `testing/runs/` to that project’s `.gitignore` before running. Every adapter is executable code. Previewing a plan imports the adapter too.
+
+```sh
+node snuffle.mjs --project ../my-product/testing describe all
+node snuffle.mjs --project ../my-product/testing plan all
+node snuffle.mjs --project ../my-product/testing run all
+```
+
+The default product root is the parent of the chosen directory. Each run writes its own folder in `testing/runs/`. Open `report.html` there or use `node snuffle.mjs brief RUN_FOLDER --json`. A project can also call `runCLI` from [the CLI module](src/cli.mjs) with a directory URL ending in `/`.
+
+## Keep an existing scenario library
+
+For projects with their own scenario writer, import `runPlan` from `snufflepig` in the project’s development tools. Pin the Git dependency to a reviewed commit. Use the existing scenario library to create a plan with the same fields as [the example](examples/plans/pear.json).
+
+```js
+import { runPlan } from 'snufflepig'
+import * as adapter from './adapter.mjs'
+
+const { runFolder, results } = await runPlan({
+  root: process.cwd(),
+  directory: 'testing',
+  name: 'squeeze',
+  plan: { product: 'pear', scenario: 'continuous-squeeze', setup: 'simulated-pressure', cases: [{ dipKPa: 0.7 }] },
+  adapter
+})
+```
+
+`root` is the product checkout. `directory` contains the local `runs/` folder. Each `adapter.run(root, request, { runFolder })` receives a fresh copy of its case. Use the optional third argument for local media or other evidence. A rejected promise means the run could not complete. Inspect every returned status before reporting success.
+
+## Before opening a pull request
+
+- Describe the question, the change and what someone can run to check it. Include a test for any rule you changed.
+- Prefer reusable checks justified by two examples. Leave the scenario vocabulary and display choices with the product.
+- Use synthetic data. Keep credentials, private code, identifiable transcripts, device identifiers and raw run folders out of issues and commits.
+- For a potential security issue, use a private reporting channel with the maintainers. Keep sensitive details out of public issues.
+
+See the [agent guide](docs/agent-guide.md) for the same workflow from a coding agent’s perspective.

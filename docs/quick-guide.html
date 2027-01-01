@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SnufflePig · The short guide</title>
+<meta name="description" content="Try a six-second hug with the standalone SnufflePig toy controller.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172c35;--copy:#34484f;--pink:#9a2747;--green:#00665b;--rule:#d9ded7;--paper:#fffdf8;--mist:#f0f6f3;--mono:ui-monospace,Menlo,Consolas,monospace;--serif:Georgia,"Times New Roman",serif}
+body{background:var(--paper);color:var(--ink);margin:0;font:17px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{width:min(92%,1000px);margin:auto}
+header,.brand,nav,.pdf-link,.dash-heading,.recorded,footer,.eyebrow{display:flex;align-items:center}
+header{gap:22px;border-bottom:1.6px solid var(--ink);padding:19px 0}
+a{color:var(--green);text-underline-offset:4px}
+a:hover{color:var(--pink)}
+header a,footer a{text-decoration:none;font-weight:640}
+.brand{gap:10px;color:var(--ink);letter-spacing:-1.25px;font-size:26px;font-weight:800}
+.strapline{font:italic 17px/1.25 var(--serif);padding:2px 0 2px 19px;border-left:1px solid #bccac3;color:var(--copy)}
+nav{margin-left:auto;font-size:14px;gap:24px}
+.pdf-link{gap:6px;padding:5px 12px;border-radius:7px;border:1.25px solid #bacbc6}
+.pdf-link:hover{border-color:var(--pink)}
+h1,h2,h3,p,dl,dd,ol{margin:0}
+h1,h2,h3{font-family:var(--serif);line-height:1.13;letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:clamp(38px,5.1vw,59px);font-weight:550}
+h1 em{color:var(--pink)}
+h2{font-size:clamp(31px,4vw,39px);font-weight:520}
+h3{font-size:24px;letter-spacing:-.03em}
+p,dd{color:var(--copy);text-wrap:pretty}
+strong,b{color:var(--ink)}
+.intro{padding:39px 0 34px}
+.intro p{font-size:clamp(17px,2vw,20px);max-width:77ch;line-height:1.5;margin-top:13px}
+.eyebrow{font:550 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:0;gap:12px;margin:0 0 11px;color:var(--copy)}
+.eyebrow span,.recorded,.print-head,.folio{font:700 12px/1.35 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--pink)}
+.eyebrow:after{content:"";flex:1;background:var(--rule);height:1px}
+.eyebrow span{padding-right:12px;border-right:1px solid #aebbb5}
+.role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.dashboard{margin:28px 0 0;border:1px solid #c1d4ce;background:white;border-radius:14px;overflow:hidden}
+.dash-heading{justify-content:space-between;gap:10px;padding:21px 27px 14px;background:var(--mist)}
+.dash-heading h2{font:750 20px/1.24 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.5px}
+.recorded{color:var(--green);gap:7px;font-size:10.5px}
+.experiment{display:flex;flex-wrap:wrap;align-items:center}
+input[type=radio]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+a:focus-visible,summary:focus-visible,input:focus-visible+label{outline:3px solid #de8450;outline-offset:3px}
+label{font-size:15px;font-weight:620;color:#465e62;cursor:pointer;display:block}
+label:hover{color:var(--pink)}
+.view{border-top:1px solid #ceddd8;background:white;min-width:0;padding:25px 27px 16px}
+.view p{margin-top:8px;font-size:16px;line-height:1.46}
+.experiment{margin:17px 0;gap:8px}
+.controls-label{font-weight:620;font-size:14px;margin-right:4px}
+.experiment label{font-size:14px;font-variant-numeric:tabular-nums;padding:6px 13px;border:1px solid #c3cec9;border-radius:7px}
+.experiment label:hover{border-color:var(--pink)}
+.experiment input:checked+label{background:var(--ink);border-color:var(--ink);color:white}
+#timeline{width:100%;margin-top:6px}
+.chart{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;align-items:center;font-size:14px;font-weight:600}
+.track{font-size:13px;position:relative;height:29px;background:#edf0ee;border-radius:5px;overflow:hidden;color:white}
+.track div{display:grid;place-items:center;height:100%;border-radius:5px}
+.contact{background:#b7dfd1;color:#12433c}
+.first,.second{position:absolute;top:0}
+.first{left:0;width:66.6667%;background:var(--green)}
+.second{left:75.3333%;width:24.6667%;background:var(--pink)}
+.view .readout{font-size:15px;margin-top:11px}
+#shallow:checked~#timeline .second,#shallow:checked~#timeline .two,#deep:checked~#timeline .one{display:none}
+.readout.two strong{color:var(--pink)}
+.readout.one strong{color:var(--green)}
+p.insight{border-left:3px solid #e5ae56;padding:1px 0 1px 13px;color:var(--ink);margin:16px 0 6px}
+details{font-size:15px}
+summary{color:var(--green);font-weight:630;cursor:pointer;list-style:none;display:flex;gap:7px;align-items:center;min-height:40px}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--pink)}
+summary:before{content:"+";font:600 19px/1 var(--mono)}
+details[open]>summary:before{content:"−"}
+.view details{font-size:14px;margin-top:4px}
+.view details p{font-size:14px;margin:0}
+.view-note{font-size:15px;line-height:1.5;margin:14px 0 0}
+.page+.page{margin-top:40px}
+.role-grid{gap:23px;margin-top:19px}
+.role-grid h3{font-size:clamp(20px,2.35vw,24px);margin:14px 0 8px}
+.role-grid p{font-size:16px}
+.scope,.project{margin-top:37px;padding-top:30px;border-top:1px solid var(--rule)}
+.scope>p,.project>p{margin:12px 0 15px}
+.levels>div,.plan>div{display:grid;grid-template-columns:185px auto;column-gap:20px;padding:12px 0;font-size:16px;line-height:1.45}
+.levels>div+div,.learn details+details{border-top:1px solid var(--rule)}
+dt{color:var(--green);font-weight:680}
+.learn details{font-size:16px}
+.learn summary{padding:13px 0;gap:11px}
+.learn p,.plan{padding:0 0 15px 23px;max-width:88ch}
+.plan>div{grid-template-columns:148px auto;font-size:15px;padding:5px 0}
+.status{margin-top:22px;padding:17px 19px;background:var(--mist);font-size:15px;border-radius:8px}
+footer{font-size:14px;border-top:1px solid var(--ink);margin-top:35px;padding:20px 0 30px;gap:20px}
+footer a:last-child{margin-left:auto}
+.folio,.print-head{display:none}
+@media screen and (max-width:850px){
+ .strapline{display:none}
+ .intro{padding:30px 0 26px}
+ h1{font-size:clamp(36px,5.8vw,48px)}
+ .role-grid{gap:10px}
+ .role-grid p{font-size:15px}
+ .dash-heading,.view{padding-left:20px;padding-right:20px}
+ .levels>div{grid-template-columns:150px auto}
+}
+@media screen and (max-width:650px){
+ main{width:91%}
+ header{padding:14px 0;gap:10px}
+ .brand{font-size:21px;letter-spacing:-.8px;gap:6px}
+ .brand svg{width:31px;height:31px}
+ nav{font-size:13px;gap:13px}
+ .pdf-link{padding:4px 6px}
+ .intro{padding:24px 0 21px}
+ .intro p{font-size:16px;margin-top:11px}
+ h1{font-size:clamp(34px,8.7vw,46px)}
+ h1 em{display:block}
+ .eyebrow{display:block;font-size:13px;margin-bottom:9px}
+ .eyebrow span{font-size:11px;border:0;display:block;margin-bottom:4px}
+ .role-grid{grid-template-columns:1fr;gap:13px}
+ .dashboard{margin-top:18px;border-radius:10px}
+ .dash-heading{padding:15px 14px 10px;flex-wrap:wrap;gap:6px 10px}
+ .dash-heading h2{font-size:18px}
+ .recorded{font-size:10px;letter-spacing:.04em}
+ .view{padding:18px 14px 9px}
+ .view p,.view-note,.role-grid p,.scope p,.project p,.learn details,.levels>div{font-size:15px}
+ .experiment{gap:7px;margin-top:14px}
+ .controls-label{font-size:13px;margin-right:0}
+ .experiment label{font-size:13px;padding:7px 9px}
+ .chart{grid-template-columns:1fr;gap:4px;font-size:13px}
+ .track{font-size:12px;height:25px}
+ .track+span{margin-top:4px}
+ .role-grid h3{margin:0 0 6px;font-size:20px}
+ .scope,.project{margin-top:25px;padding-top:24px}
+ .page+.page{margin-top:29px}
+ h2{font-size:30px}
+ .levels>div,.plan>div{display:block;padding:10px 0}
+ dt{margin-bottom:4px}
+ .learn summary{gap:8px}
+ .status{padding:13px}
+ footer{font-size:13px;gap:13px;flex-wrap:wrap}
+}
+@media screen and (max-width:390px){
+ nav{gap:9px;font-size:12px}
+ .brand{font-size:19px}
+ .recorded{display:none}
+}
+@media screen and (max-width:350px){
+ .pdf-link{display:none}
+ .controls-label{width:100%}
+}
+.paper-title,.print-explanation{display:none}
+@media screen and (min-width:940px){
+ h1{font-size:clamp(44px,4.9vw,54px)}
+}
+@media screen and (max-width:430px){
+ .controls-label{font-size:12.5px}
+ .experiment label{font-size:12.5px}
+}
+@media screen and (max-width:380px){
+ .controls-label{width:100%}
+}
+@page{size:A4;margin:12mm 12.5mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:white;font:11pt/1.35 Arial,sans-serif}
+ main{width:100%}
+ .page{display:flex;flex-direction:column;justify-content:space-between;min-height:270mm;break-after:page}
+ .page+.page{margin:0;break-after:auto}
+ nav,footer,.learn,.experiment>label,.controls-label,.view details,.recorded{display:none!important}
+ .folio,.print-head{display:flex;justify-content:space-between;align-items:center;border-top:1pt solid var(--ink);padding-top:6pt;font-size:8pt;letter-spacing:.05em}
+ .print-head{padding:0 0 7pt;border:0;border-bottom:1pt solid var(--ink)}
+ .print-head b{font:800 15pt Arial,sans-serif;text-transform:none;letter-spacing:-.65pt}
+ header{padding:0 0 6pt;gap:15pt}
+ .brand{font-size:18pt}
+ .brand svg{width:28pt;height:28pt}
+ .strapline{font-size:12pt}
+ .intro{padding:0}
+ .intro p{font-size:12pt;margin-top:7pt}
+ h1{font-size:31pt}
+ h2{font-size:20pt}
+ .eyebrow{font-size:10.5pt;margin-bottom:6pt}
+ .eyebrow span{font-size:8pt}
+ .role-grid{gap:8pt}
+ .dashboard{margin:0;border-radius:6pt}
+ .dash-heading{padding:9pt 13pt}
+ .dash-heading h2{font-size:13pt}
+ .dash-heading:after{content:"Simulated behavior";color:var(--green);font:650 8pt var(--mono)}
+ #pear{display:block;padding:11pt 13pt;margin:0;flex:1}
+ .view p{font-size:10.8pt;margin-top:5pt}
+ .experiment{margin:5pt 0}
+ #timeline{margin:0}
+ .chart{font-size:10pt}
+ .track{font-size:9pt;height:18pt}
+ .experiment #timeline .second{display:grid!important}
+ .experiment #timeline .readout{display:block!important}
+ p.insight{margin:8pt 0 0}
+ .role-grid{margin-top:7pt}
+ .role-grid h3{font-size:13pt;margin:5pt 0}
+ .role-grid p,.project>p,.scope>p,.levels>div{font-size:10pt}
+ .role-grid p{line-height:1.3}
+ .scope,.project{margin:0;padding:9pt 0 0;border-top:1px solid var(--rule)}
+ .scope p,.project p{margin:5pt 0 0}
+ .levels{margin-top:4pt}
+ .levels>div{grid-template-columns:97pt 1fr;gap:7pt;padding:4pt 0;line-height:1.28}
+ .status{font-size:9.6pt;padding:7pt;margin:0}
+}
+@media print{
+ .screen-title{display:none}
+ .paper-title{display:inline}
+ .print-explanation,.view-note{display:block;font-size:10.5pt}
+ .view-note{margin-top:0}
+ .project p:not(.print-explanation){display:none}
+ .project p.print-explanation{margin-top:5pt}
+ .view-note{padding-top:4pt;line-height:1.4}
+ .cases a{display:none}
+ .cases p{font-size:10.2pt;line-height:1.35;margin-top:4pt}
+ .roles .comic{margin-top:7pt}
+}
+.comic{display:block;width:100%;height:auto}
+@media screen{.roles .comic{margin:17px 0 0}.cases{margin:24px 0 18px}.cases p{margin:10px 0}}
+.view{display:block;margin:0}
+button.pdf-link{background:transparent;color:var(--green);cursor:pointer;font:inherit;font-weight:600}
+</style>
+</head>
+<body id="top">
+<main>
+<div class="page">
+<header>
+<a class="brand" href="#top"><svg width="39" height="39" viewBox="0 0 50 50" aria-hidden="true">
+<g stroke="#192b35" stroke-width="2.3" stroke-linejoin="round">
+<path d="M8 20Q2 13 5 4Q15 4 20 11M42 20Q48 13 45 4Q35 4 30 11" fill="#fa9db0"/>
+<path d="M5.5 27C5 3 45 3 44.5 27Q46 44 25 44Q4 44 5.5 27" fill="#ffc6d2"/>
+<rect x="13" y="24" width="24" height="15" rx="7.5" fill="#fa91aa"/>
+</g><g fill="#192b35"><ellipse cx="20.5" cy="31.6" rx="1.8" ry="3.1"/><ellipse cx="29.5" cy="31.6" rx="1.8" ry="3.1"/><circle cx="15" cy="20" r="2.1"/><circle cx="35" cy="20" r="2.1"/></g></svg> SnufflePig</a>
+<span class="strapline">A proving ground for your product.</span>
+<nav aria-label="Read more"><a href="../README.md">README</a><a href="../BLUEPRINT.md">Blueprint</a><button type="button" class="pdf-link" onclick="window.print()">Print</button></nav>
+</header>
+<section class="intro" aria-labelledby="headline">
+<h1 id="headline">Sniff out issues <em>before your users do.</em></h1>
+<p>SnufflePig helps you and your AI coding agent test a product while you build it. Run the parts you want to test, simulate the rest and look for surprises.</p>
+</section>
+<section aria-labelledby="case-title" class="story">
+<h2 id="case-title" class="eyebrow"><span>One squeeze, two hugs</span>A toy pear that hugs back</h2>
+<img class="comic" src="images/double-hug.jpg" alt="The pear hugs for four seconds, stops, then hugs again before the person lets go.">
+</section>
+<section class="dashboard" id="examples" aria-label="Try the toy dashboard">
+<div class="dash-heading"><h2>Why did it hug twice?</h2><span class="recorded">Toy example</span></div>
+<article class="view" id="pear">
+<p>We simulate a six-second squeeze. Only one pressure reading changes, for just 20 milliseconds. Compare the two cases below.</p>
+<div class="experiment" role="group" aria-label="Compare recorded pressure readings">
+<span class="controls-label">Compare pressure</span>
+<input type="radio" id="shallow" name="dip" aria-controls="timeline" value="0.8">
+<label for="shallow">0.8 kPa</label>
+<input type="radio" id="deep" name="dip" aria-controls="timeline" value="0.7" checked>
+<label for="deep">0.7 kPa</label>
+<div id="timeline" aria-live="polite" aria-atomic="true">
+<div class="chart" aria-hidden="true">
+<span>Hands</span><div class="track"><div class="contact">Holding for 6 seconds</div></div>
+<span class="paper-title">0.8 kPa</span><div class="track paper-title"><div class="first">Hug 1</div></div>
+<span class="screen-title">Arm commands</span><span class="paper-title">0.7 kPa</span><div class="track"><div class="first">Hug 1</div><div class="second">Hug 2</div></div>
+</div>
+<p class="readout one"><strong>One hug.</strong> At 0.8 kPa the controller stayed at rest after the first hug.</p>
+<p class="readout two"><strong>Two hugs.</strong> At 0.7 kPa the code mistook the dip for a release and asked for another hug.</p>
+</div>
+</div>
+<p class="insight"><strong>Both tests passed.</strong> The check only asks whether the first hug stopped within four seconds. Should the pear also wait for a real release before hugging again?</p>
+<details>
+<summary>Follow the events</summary>
+<p>The toy asks for a hug at the start and stops at 4 seconds. The reading dips at 4.50 seconds. If the dip falls below 0.8 kPa, the controller forgets it already hugged. At 4.52 seconds, the next normal reading triggers a second hug. Contact ends at 6 seconds.</p>
+</details>
+</article>
+</section>
+<p class="view-note"><b>Who builds the dashboard?</b> SnufflePig would supply a starter dashboard with tools to find tests, compare runs and open the evidence. Your project’s coding agent builds the views your team needs.</p>
+<div class="folio"><span>SnufflePig · A proving ground for your product.</span><span>1 / 2</span></div>
+</div>
+<div class="page">
+<div class="print-head"><b>SnufflePig</b> The short guide</div>
+<section class="roles">
+<h2>Who does what?</h2>
+<img class="comic" src="images/who-does-what.jpg" alt="An engineer sets a goal, an agent connects the product and SnufflePig checks the recording.">
+<div class="role-grid">
+<div>
+<h3>You set the goal.</h3>
+<p>“Find a way the pear might annoy someone. Keep the tests offline.” You decide which surprises need a fix.</p>
+</div>
+<div>
+<h3>Your agent investigates.</h3>
+<p>It connects your product, writes scenarios and tries new cases even after a test passes. It explains which change led to a surprise.</p>
+</div>
+<div>
+<h3>SnufflePig runs the tests.</h3>
+<p>It checks the plan, runs it and records the results. You or another agent can follow the evidence without the original chat.</p>
+</div>
+</div>
+</section>
+<section class="scope">
+<h2>Do I need a finished product?</h2>
+<p>No. Keep the same squeeze and choose how much of the product to use.</p>
+<dl class="levels">
+<div><dt>No product yet</dt><dd>Send a pretend “Hug” at 260 ms. If the recorder logs 280 ms, fix the recorder.</dd></div>
+<div><dt>Behavior code</dt><dd>Feed simulated pressure to the toy controller. When does it ask for a hug?</dd></div>
+<div><dt>Firmware</dt><dd>With simulated sensors and pumps, could the controller handle a delayed reading?</dd></div>
+<div><dt>Physical robot</dt><dd>Measure the actual arms. How long do they take to open after the code asks them to stop?</dd></div>
+</dl>
+</section>
+<section class="project">
+<h2>What does the agent build?</h2>
+<p>Your agent writes the scenarios, connects your product and builds the dashboard. These files stay in your project so anyone can rerun the tests without AI.</p>
+<p class="print-explanation"><b>Scenarios</b> describe what a user does. An <b>adapter</b> connects each test to your product. A <b>dashboard</b> shows the results in a form that suits your team.</p>
+<div class="learn">
+<details><summary>Scenarios · What should we try?</summary>
+<p>Start with a user’s goal. Your agent can adapt a working example, use a scenario you wrote or reuse an existing script writer. The scenario describes what the user does and leaves the product free to respond.</p>
+<dl class="plan">
+<div><dt>Test scope</dt><dd>The toy’s hug decision.</dd></div>
+<div><dt>Scenario</dt><dd>Hold the pear for six seconds.</dd></div>
+<div><dt>Test setup</dt><dd>Run the toy controller with simulated readings every 20 ms. Assume no delay.</dd></div>
+<div><dt>Evaluation</dt><dd>Time the first hug and count all requests. Only the first hug has a time limit in these two tests.</dd></div>
+<div><dt>Exploration plan</dt><dd>Vary the depth of one pressure dip. Then try a pat during the squeeze.</dd></div>
+</dl>
+</details>
+<details><summary>Adapter · How do we connect it?</summary>
+<p>An adapter is a small program that connects SnufflePig to your product. Start with the toy adapter. Test your own adapter against a known response. Your agent connects the real inputs and outputs. For the pear it sends pressure readings and records arm commands. For a call app it could start a conversation and watch for a hangup.</p>
+</details>
+<details><summary>Dashboard · What should we see?</summary>
+<p><strong>SnufflePig provides the starting point.</strong> A reader opens saved runs. Planned controls would let you pick a test, compare results and jump to the recorded event behind a number.</p>
+<p><strong>Your agent designs the view.</strong> It might put a rotating 3D arm next to a force chart or mark a hangup on a call timeline. It keeps the dashboard in your project and checks the displayed values against the recording. Opening the view never starts a new test.</p>
+</details>
+<details class="verification"><summary>How can I verify a fix?</summary>
+<p>Rerun the original case against the new code with the same setup and rules. A 4.02-second hug still misses a four-second limit, even if the agent changes the limit to 4.1 seconds. A missing reading leaves the timing uncertain.</p>
+</details>
+</div>
+</section>
+<section class="cases">
+<h2>Two projects, two questions</h2>
+<p><strong>CrochetBot.</strong> A simulation predicts how firmly different arms can squeeze and how much air each design needs. Which arm should we build and measure first?</p>
+<p><strong>PressZero.</strong> The app saved the result of a simulated bank call after the bank hung up. Did the caller resolve the dispute?</p>
+<a href="case-studies.md">Read the case studies</a>
+</section>
+<p class="status"><strong>Try it from the project folder.</strong> Run <code>node snuffle.mjs run pear</code> with Node.js 22 or later. The example runs locally. A starter dashboard is planned.</p>
+<footer><a href="../BLUEPRINT.md">Read the blueprint</a><a href="#top">Back to top ↑</a></footer>
+<div class="folio"><span>SnufflePig · Sniff out issues before your users do.</span><span>2 / 2</span></div>
+</div>
+</main>
+</body>
+</html>

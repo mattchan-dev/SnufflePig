@@ -1,0 +1,15 @@
+{
+  "name": "snufflepig",
+  "version": "0.1.0",
+  "description": "Local product testing for developers and coding agents",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/cli.mjs",
+    "./recording": "./src/recording.mjs",
+    "./report": "./src/report.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}
