@@ -1,5 +1,9 @@
 # <img src="docs/images/snufflepig.svg" width="35" alt=""> SnufflePig
 
+<!-- kit:badge -->
+`kit: compliant`
+<!-- /kit:badge -->
+
 **A proving ground for your product.** *Sniff out issues before your users do.*
 
 SnufflePig is a local testing framework for developers and AI coding agents. Try a situation someone might encounter, run the parts of your product you care about and simulate the rest. Save the evidence so someone else can check what happened.
@@ -66,3 +70,15 @@ The framework supplies an offline report and a recording reader. Your project’
 [Read both case studies](docs/case-studies.md) · [Connect a product](CONTRIBUTING.md) · [Explore the design](BLUEPRINT.md)
 
 **Status** · Early prototype. This repository contains the standalone toy and case summaries. Each project keeps its own integration private.
+
+## How a test runs
+
+```mermaid
+flowchart LR
+    Plan[Scenario and setup] --> CLI[SnufflePig CLI]
+    CLI --> Adapter[Product adapter]
+    Adapter <--> Product[Product under test]
+    Adapter --> Recording[Saved events and checks]
+    Recording --> Report[Offline report]
+    Recording --> Brief[Agent brief]
+```
