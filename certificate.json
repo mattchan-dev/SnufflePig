@@ -1,0 +1,28 @@
+{
+ "base": "2d586f08d25c983714e3199424c552cbb9feb9ea",
+ "candidate_commit": "504411177f5d6098337523e411ef5b00c4b904fb",
+ "check": "full-check",
+ "checks": [
+  "settings",
+  "secrets",
+  "rules",
+  "comments",
+  "overview",
+  "docs",
+  "commits",
+  "preflight",
+  "unit",
+  "proofs"
+ ],
+ "host": "mac",
+ "issued_at": "2027-01-01T15:08:18Z",
+ "kind": "kit-pass-certificate",
+ "kit_checksum": "sha256:722bd1528b28ceff563ea358b623f33af8fc19556acc7b6be63c1ba100cbaea5",
+ "kit_version": "release-20",
+ "pr": 2,
+ "pr_head": "ca637b245c3a672dbe6726d93865b8baa14cf9e9",
+ "repo": "mattchan-dev/SnufflePig",
+ "signing_role": "gatekeeper",
+ "target": "main",
+ "tree": "6ff55bb1a43b78b2959e6e311479b2f5cff1c540"
+}
