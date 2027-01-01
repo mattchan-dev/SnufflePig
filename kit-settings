@@ -1,0 +1,17 @@
+# Owner review is required for changes to these settings.
+role     owner       github=MattChanTK
+role     agent       github=mattchantk-agent
+role     gatekeeper  app=kit-gatekeeper  can-write=main
+target   main        check=full-check  approver=owner  signing-role=gatekeeper
+option   repo            mattchan-dev/snufflepig
+option   release-source  mattchan-dev/dev-kit-2
+option   quick-check     runner
+option   backlog-prefix  B
+
+reviewer codex  run='PATH="$HOME/.local/bin:$PATH" codex exec --ignore-user-config --config approval_policy=never --config default_permissions=kit-review --config "permissions.kit-review.filesystem={\":root\"=\"deny\",\":minimal\"=\"read\",\":workspace_roots\"=\"read\",\"$HOME/.local/lib/node_modules/@openai/codex\"=\"read\"}" --web-search disabled --json --skip-git-repo-check -'  session=json:thread_id  version='PATH="$HOME/.local/bin:$PATH" codex --version'  trusted=no
+
+check    unit  run="npm test"  queue=standard
+suite    framework  folders=src/,examples/,test/,snuffle.mjs
+feature  "Pear example"  proof="sh test/pear-proof.sh"  suite=framework
+verify   driver=test/pear-proof.sh
+no-skip  in=examples/,src/,test/
