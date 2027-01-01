@@ -1,0 +1,12 @@
+claim=The public walkthrough reveals a second hug during one squeeze.
+action=Run node snuffle.mjs run pear --json, then brief and inspect with --json on the same runFolder. Check both case links in report.html.
+observed=Pressure first differed at 4500 ms. Only pear-002 requested another hug at 4520 ms. Both duration checks passed.
+claim=Studio runs only the selected IDs.
+action=HTTP without a browser reviewed and started pear-001, pear-002
+observed=2027-01-01T22-23-07.500Z-zokKsv saved [{"id":"pear-001","firstHugMs":4000,"hugs":1,"questions":0},{"id":"pear-002","firstHugMs":4000,"hugs":2,"questions":1}]
+claim=Both history links identify their saved cases.
+action=HTTP fetched both links and checked each target section.
+observed=/run/2027-01-01T22-23-07.500Z-zokKsv/report#case-0 → pear-001, no question. /run/2027-01-01T22-23-07.500Z-zokKsv/report#case-1 → pear-002, open question.
+claim=Studio runs only the selected IDs.
+action=HTTP without a browser reviewed and started pear-002
+observed=2027-01-01T22-23-07.582Z-CUp8cw saved [{"id":"pear-002","firstHugMs":4000,"hugs":2,"questions":1}]

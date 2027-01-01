@@ -1,0 +1,28 @@
+{
+ "pr": 4,
+ "head": "33306c09415b2b8d4fc8f51c5c21a6a77ade0a7e",
+ "results": [
+  {
+   "feature": "Pear example",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.5,
+   "evidence_dir": "pear-example",
+   "tail": [
+    "examples/runs/2027-01-01T22-23-07.259Z-bgV1sY/report.html",
+    "{\"id\":\"pear-001\",\"contact\":[[0,true],[6000,false]],\"readings\":[[0,3],[4500,0.8],[4520,3],[6000,0]],\"commands\":[[0,\"hug\"],[4000,\"rest\"]],\"status\":\"pass\",\"questions\":0}",
+    "{\"id\":\"pear-002\",\"contact\":[[0,true],[6000,false]],\"readings\":[[0,3],[4500,0.7],[4520,3],[6000,0]],\"commands\":[[0,\"hug\"],[4000,\"rest\"],[4520,\"hug\"],[6000,\"rest\"]],\"status\":\"pass\",\"questions\":1}",
+    "2027-01-01T22-23-07.500Z-zokKsv saved [{\"id\":\"pear-001\",\"firstHugMs\":4000,\"hugs\":1,\"questions\":0},{\"id\":\"pear-002\",\"firstHugMs\":4000,\"hugs\":2,\"questions\":1}]",
+    "/run/2027-01-01T22-23-07.500Z-zokKsv/report#case-0 \u2192 pear-001, no question. /run/2027-01-01T22-23-07.500Z-zokKsv/report#case-1 \u2192 pear-002, open question.",
+    "2027-01-01T22-23-07.582Z-CUp8cw saved [{\"id\":\"pear-002\",\"firstHugMs\":4000,\"hugs\":2,\"questions\":1}]"
+   ],
+   "command": "sh test/pear-proof.sh",
+   "journey": "claim",
+   "capture": "060fbbf4aab59b8c5adc89179582aa3489d195011e4108f39826230239f8c245",
+   "flaky": false
+  }
+ ]
+}
