@@ -33,6 +33,8 @@ test('the README and demo guide offer the same three filled-in project prompts',
   const blocks = examples(readme)
   assert.deepEqual(examples(demos), blocks)
   assert.equal(blocks.length, names.length)
+  assert.match(blocks[0], /What must stay the same\? .*current app build/)
+  assert.match(blocks[0], /routine call and a version with one curveball/)
   blocks.forEach((block, index) => {
     assert.ok(block.includes('See a filled-in example with ' + names[index]))
     const prompt = block.split('```text\n')[1].split('```')[0]
@@ -47,6 +49,8 @@ test('the README leads to the PressZero replay with a still and an inline animat
   const replay = demos.split('### Replay a saved call\n')[1].split('\n## ')[0]
   assert.match(replay, /!\[.+\]\(images\/demos\/presszero-replay\.gif\)/)
   assert.ok(replay.includes('(images/demos/presszero-replay.png)'))
+  assert.ok(replay.includes('simulated app states'))
+  assert.ok(replay.includes('current app generating its own summary'))
 })
 
 test('the guide, images, blueprint and example links work in a standalone checkout', () => {

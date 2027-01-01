@@ -37,15 +37,18 @@ The two pear examples use the same plush robot, CrochetBot. One tests how the co
 Plan a SnufflePig experiment. Read my project's instructions
 and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
 
-What is someone trying to do? Dispute a duplicate $42 charge through PressZero.
-What do I want to learn? How far does the caller get on each layout?
-What should change? Only the layout, phone or desktop.
-What must stay the same? App build, call script and simulated services.
-What should we measure? The last confirmed step and the saved call result.
+What is someone trying to do? Get help from a bank, airline or pharmacy by phone.
+What do I want to learn? Where does PressZero struggle when calls go off script?
+What should change? The goal, the business's replies and the timing of surprises.
+What must stay the same? The current app build, settings and simulated services.
+What should we measure? Goal completion, recovery and accuracy of the call summary.
 
-Use the local call room. Tell me what evidence would distinguish a
-transfer offer from a completed transfer. Flag anything the script
-can't establish about the dispute. Show a blank comparison table.
+Identify the current build and read the existing scenarios. For each
+goal, plan a routine call and a version with one curveball. Try a
+dropped transfer, a wrong date or a request to speak to the caller.
+Suggest two more surprises based on the app's code. Look for problems
+even when the call checks pass. Show a blank results table and flag
+what a fixed script can't test.
 Stop before editing files, placing calls or running tests.
 ```
 
@@ -177,7 +180,7 @@ No. Choose the question, then decide what needs to run.
 
 **CrochetBot** needs a timeline of pressure readings and hug commands. Its designers also want to compare predicted grip and air use before building an arm.
 
-**PressZero** needs a call timeline. The app saved a result when a simulated bank call ended. That still left a question open. Did the caller resolve the dispute?
+**PressZero** can explore many calls on the same app build. What happens when a bank drops a transfer, an airline offers the wrong date or a pharmacist asks for the caller? Compare the call timeline with what the app tells the caller.
 
 The framework supplies an offline report and a recording reader. Your project’s agent can use it to build the right view. A reusable dashboard starter and automatic comparisons of proposed fixes are planned.
 

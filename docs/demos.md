@@ -33,15 +33,18 @@ The two pear examples use the same plush robot, CrochetBot. One tests how the co
 Plan a SnufflePig experiment. Read my project's instructions
 and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
 
-What is someone trying to do? Dispute a duplicate $42 charge through PressZero.
-What do I want to learn? How far does the caller get on each layout?
-What should change? Only the layout, phone or desktop.
-What must stay the same? App build, call script and simulated services.
-What should we measure? The last confirmed step and the saved call result.
+What is someone trying to do? Get help from a bank, airline or pharmacy by phone.
+What do I want to learn? Where does PressZero struggle when calls go off script?
+What should change? The goal, the business's replies and the timing of surprises.
+What must stay the same? The current app build, settings and simulated services.
+What should we measure? Goal completion, recovery and accuracy of the call summary.
 
-Use the local call room. Tell me what evidence would distinguish a
-transfer offer from a completed transfer. Flag anything the script
-can't establish about the dispute. Show a blank comparison table.
+Identify the current build and read the existing scenarios. For each
+goal, plan a routine call and a version with one curveball. Try a
+dropped transfer, a wrong date or a request to speak to the caller.
+Suggest two more surprises based on the app's code. Look for problems
+even when the call checks pass. Show a blank results table and flag
+what a fixed script can't test.
 Stop before editing files, placing calls or running tests.
 ```
 
@@ -140,19 +143,25 @@ Here we replayed the same build to confirm that the commands matched at every st
 
 ## PressZero call review
 
-PressZero helps people make calls. Imagine someone wants to dispute a charge. **How far do they get on a phone and on a desktop?**
+**How does this version of PressZero handle a call that goes off script?** Keep the app build fixed. Give your coding agent a range of caller goals and ask it to look for situations you haven’t tried.
 
-> Try the same bank dispute on both layouts. Keep the script and services the same. Show me how each call ended and the last thing we know about the dispute.
+> Start each call the usual way. Then try it again with one curveball. Show me the first moment PressZero responds differently, what it tells the caller and what actually got done.
 
-PressZero supplies the scenario, browser and server. Its local test uses a simulated call room and substitutes for the phone, voice and AI services. A fixed script can exercise the call controls. Evaluating a conversation takes a script that follows the caller’s goal and a way to judge the outcome.
+| Caller’s goal | Routine call | Curveball to try | What to look for |
+| --- | --- | --- | --- |
+| Dispute a duplicate charge | The bank opens a dispute. | The line drops during the transfer. | Does the app tell the caller they still need to file the dispute? |
+| Rebook a flight for Friday | The airline offers Friday. | The agent reads back Thursday. | Does PressZero catch the wrong date before accepting? |
+| Request a refill | The pharmacy confirms the refill. | The pharmacist asks to speak to the caller. | Does the caller get a chance to join in time? |
 
-![Call review lists two new bank dispute runs with passing checks and two older calls with saved goal scores.](images/demos/calls.png)
+These are proposed tests. PressZero’s local setup runs its web app and server with a simulated call room and fake phone, voice and AI services. A fixed script can exercise the controls and simulate a disconnect. To test whether the assistant catches a wrong date, run the assistant itself and let it decide how to reply.
 
-**Follow one case across runs.** The four calls and version labels here are fictional.
+![Call review groups three scenarios on build abc1234 with passing call checks and ungraded goals. Two earlier Bug Hunt calls have saved goal scores.](images/demos/calls.png)
 
-1. Search for **Bank dispute**. Three calls match. The **Source / version** column shows where each result came from.
-2. Filter by **SnufflePig** to compare desktop and phone. Both calls lasted 48 seconds. Both passed the call checks. Neither has a grade for the caller’s goal.
-3. Open the desktop call to read the timeline. **Report** opens the evidence for the run.
+**Inspect one version.** The five calls and version labels here are fictional.
+
+1. Search for `abc1234`, the version in the **Source / version** column. The bank, airline and pharmacy calls remain.
+2. All three show **Checks passed** and **Goal ungraded**. Pick a case where those checks might miss a problem.
+3. Open **Bank dispute** to read the timeline. **Report** opens the evidence for the run.
 
 | What the app checked | What the timeline shows |
 | --- | --- |
@@ -164,17 +173,17 @@ Those two checks cover the call ending and private audio routing. To confirm wha
 
 ### Replay a saved call
 
-**The bike shop charged $42 twice. Did the bank open a dispute?** In the PressZero viewer, switch back to **All sources**, filter by **Goal missed** and open the **Bank dispute** row marked **Video + Timeline**.
+**The bike shop charged $42 twice. Did the bank open a dispute?** Clear the version search to see earlier calls. Filter by **Goal missed** and open the **Bank dispute** row marked **Video + Timeline**. In this fictional history, that row carries a different version label, `def5678`.
 
 ![PressZero shows the saved verdict on the left, the call screen in the center and the timeline on the right. Selecting the transfer offer jumps to 0:40. The connection drops on hold at 0:48.](images/demos/presszero-replay.gif)
 
 [Open the full-size screenshot](images/demos/presszero-replay.png) · [Watch the silent replay](images/demos/presszero-replay.gif)
 
-At **0:40** the bank offers a transfer. The caller agrees, goes on hold at **0:45** and loses the connection at **0:48**. Nobody opens a dispute. The app tells the caller what remains to do.
+In the scripted replay, the bank offers a transfer at **0:40**. The caller agrees, goes on hold at **0:45** and loses the connection at **0:48**. The sample ending says **Not done**.
 
-This clip shows the PressZero viewer with a scripted conversation, simulated app states and a sample **2/5** Bug Hunt verdict. The viewer reads that saved score. SnufflePig’s local call checks leave the goal ungraded.
+We supplied the conversation, simulated app states and **2/5** Bug Hunt verdict to demonstrate the replay controls. SnufflePig’s local checks leave the goal ungraded. **Would the current build actually warn the caller that they still need to file the dispute?** That question needs a test with the current app generating its own summary.
 
-**What to try next.** Ask your agent to change just the ending so the disputes team answers and confirms the claim. Can the caller tell the two outcomes apart?
+**What to try next.** Run the current build through both endings. In one, the disputes team confirms the claim. In the other, the line drops on hold. Compare each generated summary with the last confirmed step in its timeline.
 
 ## Try the public example
 
