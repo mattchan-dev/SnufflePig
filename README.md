@@ -8,7 +8,77 @@
 
 SnufflePig is a local testing framework for developers and AI coding agents. Try a situation someone might encounter, run the parts of your product you care about and simulate the rest. Save the evidence so someone else can check what happened.
 
-[Try it](#try-it) · [Quick guide (PDF)](docs/quick-guide.pdf) · [Blueprint](BLUEPRINT.md) · [Agent guide](docs/agent-guide.md) · [MIT](LICENSE)
+[Start with an AI agent](#start-with-an-ai-agent) · [Try it yourself](#try-it) · [Demos with screenshots](docs/demos.md) · [Quick guide (PDF)](docs/quick-guide.pdf) · [Blueprint](BLUEPRINT.md) · [Agent guide](docs/agent-guide.md) · [MIT](LICENSE)
+
+## Start with an AI agent
+
+Open your project in your coding agent. Copy the prompt below and fill in the brackets. If you only know the question, write **unsure** for the rest. A fair comparison holds other conditions steady so you can tell what made a difference. It can still end without a clear winner.
+
+```text
+Help me plan my first SnufflePig experiment. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What do I want to learn? [My question or decision]
+What should change? [Designs, versions or actions to try]
+What must stay the same? [Starting conditions, inputs or limits]
+What should we measure? [The outcome I care about]
+
+Inspect what's already here. Propose one small test. Explain what would
+run, what we'd simulate and which assumptions need my input. Show me
+an empty results table. If we can't measure something, tell me what's
+missing. Stop before editing files or running tests.
+```
+
+<details>
+<summary><strong>See a filled-in example with two robot arms</strong></summary>
+
+```text
+Plan a SnufflePig experiment in my project. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What do I want to learn? Which arm gives a stronger squeeze for the same air use?
+What should change? Only the shape of the arm, design A or B.
+What must stay the same? Material, mount, load, starting pose and pressure steps.
+What should we measure? Squeeze force, curl angle and air used at each step.
+
+Check whether my model can measure all three. Equal pressure may use
+different amounts of air. Show how you'd compare the designs at the
+same air use, or explain why you can't. Show me the proposed table
+before editing files or running tests.
+```
+
+</details>
+
+<details>
+<summary><strong>Try the pear example without a project</strong></summary>
+
+Use a fresh workspace with Node.js 22 or later.
+
+```text
+Clone https://github.com/mattchan-dev/SnufflePig into this workspace.
+Read docs/agent-guide.md. From the SnufflePig folder, run
+node snuffle.mjs run pear --json
+Inspect the saved events. Which checks passed? Why did one squeeze
+lead to two hugs? Show me the first different reading, the first
+different command and the path to the report.
+```
+
+</details>
+
+<details>
+<summary><strong>Run the plan once you agree on it</strong></summary>
+
+```text
+Use the plan we agreed on and the project instructions. Read
+https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+Connect SnufflePig to the existing code or model in my project.
+Keep the setup and recordings here. Run the approved cases locally
+without physical devices or paid services. Record the version and inputs
+for each case. Show the results side by side and link to the evidence.
+If the results don't settle my question, explain what remains unknown.
+```
+
+</details>
 
 ## One squeeze, two hugs
 
@@ -44,10 +114,6 @@ You’ll see two passing checks, one hug in the first case and two in the second
 - **Your coding agent investigates.** It connects the product, writes scenarios and tries new cases even after a test passes.
 - **SnufflePig runs the tests.** It checks the plan and records what happened. You or a new agent can follow the evidence without the original chat.
 
-Try asking your coding agent to investigate.
-
-> Read `docs/agent-guide.md`. Run the pear example. Which input changed first? Which command changed next? Cite the events and suggest a test that could disprove your explanation.
-
 ## Do I need a finished product?
 
 No. Choose the question, then decide what needs to run.
@@ -67,9 +133,17 @@ No. Choose the question, then decide what needs to run.
 
 The framework supplies an offline report and a recording reader. Your project’s agent can use it to build the right view. A reusable dashboard starter and automatic comparisons of proposed fixes are planned.
 
-[Read both case studies](docs/case-studies.md) · [Connect a product](CONTRIBUTING.md) · [Explore the design](BLUEPRINT.md)
+### Where does the code live?
 
-**Status** · Early prototype. This repository contains the standalone toy and case summaries. Each project keeps its own integration private.
+| What you want to try | Where it lives | Available here |
+| --- | --- | --- |
+| SnufflePig and the JavaScript pear | [Framework](src/) and [example](examples/) | [Run it locally](#try-it) |
+| CrochetBot’s Pear Playground | The private CrochetBot project owns the simulator, C++ behavior and tools to record and replay gestures. | [Walkthrough and screenshots](docs/demos.md#pear-playground) |
+| PressZero call review | The private PressZero app owns the call adapter and viewer. It reads older Bug Hunt calls in place. | [Walkthrough and screenshots](docs/demos.md#presszero-call-review) |
+
+The public checkout includes the framework and example. The two product dashboards are private. The walkthrough shows them with synthetic inputs. For your own product, commit the adapter and plans [in your project](CONTRIBUTING.md#use-your-own-project) and keep recordings out of Git.
+
+[Read both case studies](docs/case-studies.md) · [Explore the design](BLUEPRINT.md)
 
 ## How a test runs
 
