@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/cli.mjs",
     "./recording": "./src/recording.mjs",
+    "./studio": "./src/studio.mjs",
     "./report": "./src/report.mjs"
   },
   "engines": { "node": ">=22" },

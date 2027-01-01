@@ -44,14 +44,19 @@ for (const [index, { attempt, trace, result }] of attempts.entries()) {
 
 const evidence = process.env.KIT_EVIDENCE_DIR
 if (evidence) {
+  const build = attempts[0].attempt.build
+  const trees = build.revision ? execFileSync('git', ['ls-tree', 'HEAD', 'src', 'examples', 'test', 'snuffle.mjs'], { encoding: 'utf8' }) : ''
   writeFileSync(join(evidence, 'journey.txt'), [
     'claim=The public walkthrough reveals a second hug during one squeeze.',
     'action=Run node snuffle.mjs run pear --json, then brief and inspect with --json on the same runFolder. Check both case links in report.html.',
     'observed=Pressure first differed at 4500 ms. Only pear-002 requested another hug at 4520 ms. Both duration checks passed.'
   ].join('\n') + '\n')
   writeFileSync(join(evidence, 'observations.txt'), [
+    'Git checkout used for the CLI example (the Runner tests a candidate commit, which can differ from the PR head): ' + JSON.stringify(build),
+    'Compare these Git objects for the Studio code, examples and proofs across checkouts.',
+    trees,
     ...observations,
-    'The guide images and animation use synthetic inputs. This proof runs only the public example.',
+    'The guide images and animation use synthetic inputs. The proof uses the public pear and no paid providers.',
     ...transcript
   ].join('\n') + '\n')
   for (const file of ['report.png', 'pear.png', 'replay.png', 'calls.png', 'checks.png', 'timeline.png',
@@ -61,3 +66,4 @@ if (evidence) {
 }
 console.log(observations.join('\n'))
 NODE
+node test/studio-proof.mjs

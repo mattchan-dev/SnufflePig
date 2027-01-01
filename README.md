@@ -155,6 +155,8 @@ node snuffle.mjs run pear
 
 You’ll see two passing checks, one hug in the first case and two in the second. Open the printed `report.html` path in a browser. Select a case and follow its evidence links to see when each command changed. Each run has its own folder. Change a pressure in [the plan](examples/plans/pear.json) and run it again.
 
+To choose a batch in your browser, run `node snuffle.mjs studio pear` and open the local address it prints. Select one pressure dip or both. Check the diagram, choose **Review run**, then **Start run**. Open a result in **History** to see the commands. The example runs locally for free.
+
 **Prefer a visual walkthrough?** [Download the project](https://github.com/mattchan-dev/snufflepig/archive/refs/heads/main.zip), unzip it and open `docs/quick-guide.html` in your browser. Try both pressure readings.
 
 ## Who does what?
@@ -182,7 +184,7 @@ No. Choose the question, then decide what needs to run.
 
 **PressZero** can explore many calls on the same app build. What happens when a bank drops a transfer, an airline offers the wrong date or a pharmacist asks for the caller? Compare the call timeline with what the app tells the caller.
 
-The framework supplies an offline report and a recording reader. Your project’s agent can use it to build the right view. A reusable dashboard starter and automatic comparisons of proposed fixes are planned.
+The [shared Studio](CONTRIBUTING.md#connect-the-studio) handles selection, setup diagrams, batch review and searchable history. Each project supplies its own scenarios, checks and specialized replay.
 
 ### Where does the code live?
 
