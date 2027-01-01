@@ -61,3 +61,20 @@ export function run(_root, request) {
     source: 'examples/pear.mjs', observations: ['contact', 'pressure', 'command']
   }
 }
+
+export const studio = {
+  product: 'CrochetBot', paid: false,
+  configuration: {
+    title: 'Continuous squeeze',
+    steps: [
+      { label: 'Pressure sensor', detail: 'One sample changes during a six-second hold', type: 'Simulated', simulated: true },
+      { label: 'Hug decision', detail: 'Local JavaScript pear example', type: 'Model' },
+      { label: 'Hug and rest commands', detail: 'Record the commands on a virtual clock', type: 'Observed' }
+    ],
+    scope: 'First hug duration and number of hug commands',
+    excludes: 'Physical motion, sensor accuracy and hardware'
+  },
+  describe({ setup }) {
+    return { label: 'Pressure dip to ' + setup.parameters.dipKPa + ' kPa', detail: 'Six-second hold · 20 ms samples' }
+  }
+}

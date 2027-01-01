@@ -54,3 +54,16 @@ const { runFolder, results } = await runPlan({
 - For a potential security issue, use a private reporting channel with the maintainers. Keep sensitive details out of public issues.
 
 See the [agent guide](docs/agent-guide.md) for the same workflow from a coding agent’s perspective.
+
+## Connect the Studio
+
+For a free offline plan, export a `studio` object from the adapter as in [the pear](examples/adapters/pear.mjs). Supply `paid: false`, a product name, a configuration and a `describe(attempt)` function that returns a label, detail and optional group. Start with `node snuffle.mjs studio pear`. Only trusted local adapters should run. A setup describes the actual path and what the checks exclude.
+
+For a product with its own executor, import `createStudioServer` and `historyPage` from `snufflepig/studio`. Bind the server to `127.0.0.1`. Open `/new` to select cases. The server accepts four functions.
+
+- `catalog()` returns the product, scenarios with distinct string IDs, configuration and a required boolean `paid`. Keep credentials out of the catalog.
+- `preview(selection)` returns a summary of the batch, an optional reason in `blocked` and any server-side data needed to verify the exact plan. Include input hashes, costs, limits and provider choices. This function must be deterministic and free.
+- `execute(batch)` runs the approved selection and returns a local results path. Validate the inputs again at the point of use. The product enforces its limits and stores the configuration with its evidence.
+- `review(request, response)` serves read-only history and evidence. Supply trusted local links to `historyPage`. Omit the first three functions for a read-only server.
+
+The server accepts same-origin JSON submissions. A review expires after five minutes or a new preview. Paid execution requires explicit consent and an unchanged proposal. Only one batch runs at a time. The host machine and local processes must be trusted.

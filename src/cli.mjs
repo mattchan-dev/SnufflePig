@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { lstatSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { renderReport } from './report.mjs'
@@ -44,12 +44,19 @@ function publish(folder, attempt, trace, result) {
   renameSync(staging, join(folder, attempt.id))
 }
 
-function loadRun(folder) {
+export function requireFiles(folder, files = []) {
+  requireValue(lstatSync(folder).isDirectory() && files.every(file => lstatSync(join(folder, file)).isFile()),
+    'Expected a recording folder with regular files.')
+}
+
+export function loadRun(folder) {
+  requireFiles(folder, ['run.json'])
   const index = readJson(join(folder, 'run.json'))
   requireValue(index.format === 1 && Array.isArray(index.ids) && index.ids.length &&
     new Set(index.ids).size === index.ids.length, 'Invalid run index')
   return index.ids.map(id => {
     requireValue(typeof id === 'string' && validName.test(id), 'Bad attempt ID')
+    requireFiles(join(folder, id), ['attempt.json', 'trace.jsonl', 'result.json'])
     const entry = inspect(join(folder, id))
     requireValue(entry.attempt.id === id, 'Attempt ID does not match folder')
     return entry
@@ -101,7 +108,7 @@ export async function runCLI(defaultProject) {
   const json = args.includes('--json')
   const print = value => console.log(JSON.stringify(value, null, json ? 0 : 2))
   const usage = 'node ' + basename(process.argv[1]) +
-    ' [--project DIRECTORY] describe|plan|run NAME|all [--json]\n' +
+    ' [--project DIRECTORY] studio|describe|plan|run NAME|all [--json]\n' +
     'node ' + basename(process.argv[1]) + ' brief|inspect RUN_FOLDER [--json] or report RUN_FOLDER'
   try {
     const positionals = args.filter(value => value !== '--json')
@@ -123,7 +130,7 @@ export async function runCLI(defaultProject) {
       const entries = loadRun(resolve(target))
       return print(command === 'brief' ? brief(entries) : entries)
     }
-    requireValue(['describe', 'plan', 'run'].includes(command), usage)
+    requireValue(['describe', 'plan', 'run', 'studio'].includes(command), usage)
     const directory = fileURLToPath(project)
     const plans = join(directory, 'plans')
     const jobs = []
@@ -142,6 +149,12 @@ export async function runCLI(defaultProject) {
       }
     }
     requireValue(jobs.length, 'Unknown test plan. Try describe all.')
+    if (command === 'studio') {
+      requireValue(!json && jobs.length === 1, 'Choose one plan to open in the studio.')
+      const { createPlanStudio } = await import('./plan-studio.mjs')
+      const server = createPlanStudio(directory, jobs[0], runJobs)
+      return server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port + '/new'))
+    }
     if (command === 'describe') return print(jobs.map(job => job.adapter.description))
     if (command === 'plan') return print(jobs.flatMap(job => job.attempts))
     const run = await runJobs(directory, jobs)

@@ -61,3 +61,4 @@ if (evidence) {
 }
 console.log(observations.join('\n'))
 NODE
+node test/studio-proof.mjs

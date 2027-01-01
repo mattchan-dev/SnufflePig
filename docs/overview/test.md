@@ -15,3 +15,7 @@ The Node test suite uses synthetic data. Kit also runs the command line example 
 - `test/pear.test.mjs`: Checks toy behavior, adapter inputs and recording integrity.
 
 - `test/project.test.mjs`: Exercises the project API and offline report generation.
+
+- `test/studio-proof.mjs` opens the local pear interface and checks the selected recording. It can also capture browser evidence.
+
+- `test/studio.test.mjs` checks offline execution, result links, escaping and paid approval with synthetic cases.
