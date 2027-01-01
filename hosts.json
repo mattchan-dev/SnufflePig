@@ -1,12 +1,16 @@
 {
  "active": "mac",
- "epoch": 1,
+ "epoch": 2,
  "hosts": {
   "mac": {
    "added": 1798812551.4901388,
    "os": "darwin"
+  },
+  "thinkpad": {
+   "added": 1798813713.4320297,
+   "os": "linux"
   }
  },
  "state": "active",
- "updated": 1798812551.490175
+ "updated": 1798813713.4320421
 }
