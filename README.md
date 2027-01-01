@@ -28,23 +28,67 @@ assume. Show a blank results table and flag anything we can't measure.
 Stop before editing files or running tests.
 ```
 
+The two pear examples use the same plush robot, CrochetBot. One tests how the code responds to a pat. The other compares two designs for the same arm.
+
 <details>
-<summary><strong>See a filled-in example with two robot arms</strong></summary>
+<summary><strong>See a filled-in example with PressZero</strong></summary>
 
 ```text
-Plan a SnufflePig experiment in my project. Read my project's instructions
+Plan a SnufflePig experiment. Read my project's instructions
 and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
 
-What is someone trying to do? Get a hug from a soft robot.
-What do I want to learn? Which arm gives a stronger squeeze for the same air use?
-What should change? Only the shape of the arm, design A or B.
-What must stay the same? Material, mount, load, starting pose and pressure steps.
-What should we measure? Squeeze force, curl angle and air used at each step.
+What is someone trying to do? Dispute a duplicate $42 charge through PressZero.
+What do I want to learn? How far does the caller get on each layout?
+What should change? Only the layout, phone or desktop.
+What must stay the same? App build, call script and simulated services.
+What should we measure? The last confirmed step and the saved call result.
 
-Check whether my model can measure all three. Equal pressure may use
-different amounts of air. Show how you'd compare the designs at the
-same air use, or explain why you can't. Show me the proposed table
-before editing files or running tests.
+Use the local call room. Tell me what evidence would distinguish a
+transfer offer from a completed transfer. Flag anything the script
+can't establish about the dispute. Show a blank comparison table.
+Stop before editing files, placing calls or running tests.
+```
+
+</details>
+
+<details>
+<summary><strong>See a filled-in example with the pear’s behavior</strong></summary>
+
+```text
+Plan a SnufflePig experiment. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What is someone trying to do? Pat CrochetBot while hugging the pear.
+What do I want to learn? When does a pat change the pear's response?
+What should change? Pat during the hug, at release or just after release.
+What must stay the same? C++ build, starting state, squeeze and pat strength.
+What should we measure? The gesture and when each arm command changes.
+
+Use Pear Playground to plan the same squeeze with three pat timings.
+Show the sensor reading and both arm commands in a blank results table.
+Explain what we'd still need to measure on a physical pear.
+Stop before editing files or running tests.
+```
+
+</details>
+
+<details>
+<summary><strong>See a filled-in example with the pear’s arm design</strong></summary>
+
+```text
+Plan a SnufflePig experiment. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What is someone trying to do? Get a stronger hug from the same plush pear.
+What do I want to learn? Which arm design squeezes harder for the same air use?
+What should change? Only the shape of CrochetBot's pneumatic arm, A or B.
+What must stay the same? Material, mount, load, starting pose and pressure steps.
+What should we measure? Predicted squeeze force, curl angle and air use.
+
+Check which measurements the model supports. Two shapes can use different
+amounts of air at the same pressure. Show how to compare them at equal
+air use, or explain why we can't. Show a blank comparison table.
+Stop before editing files or running simulations.
 ```
 
 </details>
@@ -82,7 +126,7 @@ If the results don't settle my question, explain what remains unknown.
 
 A fair comparison holds other conditions steady so you can tell what made a difference. It can still end without a clear winner.
 
-[See product demos](docs/demos.md) · [Try it yourself](#try-it) · [Quick guide (PDF)](docs/quick-guide.pdf) · [Blueprint](BLUEPRINT.md) · [Agent guide](docs/agent-guide.md) · [MIT](LICENSE)
+[Watch a PressZero replay](docs/demos.md#replay-a-saved-call) · [Explore Pear Playground](docs/demos.md#pear-playground) · [Try it yourself](#try-it) · [Quick guide (PDF)](docs/quick-guide.pdf) · [Blueprint](BLUEPRINT.md) · [Agent guide](docs/agent-guide.md) · [MIT](LICENSE)
 
 ## One squeeze, two hugs
 
@@ -143,7 +187,7 @@ The framework supplies an offline report and a recording reader. Your project’
 | --- | --- | --- |
 | SnufflePig and the JavaScript pear | [Framework](src/) and [example](examples/) | [Run it locally](#try-it) |
 | CrochetBot’s Pear Playground | The private CrochetBot project owns the simulator, C++ behavior and tools to record and replay gestures. | [Walkthrough and screenshots](docs/demos.md#pear-playground) |
-| PressZero call review | The private PressZero app owns the call adapter and viewer. It reads older Bug Hunt calls in place. | [Walkthrough and screenshots](docs/demos.md#presszero-call-review) |
+| PressZero call review | The private PressZero app owns the call adapter and viewer. It reads older Bug Hunt calls in place. | [Call list](docs/demos.md#presszero-call-review) · [Replay and verdict](docs/demos.md#replay-a-saved-call) |
 
 The public checkout includes the framework and example. The two product dashboards are private. The walkthrough shows them with synthetic inputs. For your own product, commit the adapter and plans [in your project](CONTRIBUTING.md#use-your-own-project) and keep recordings out of Git.
 

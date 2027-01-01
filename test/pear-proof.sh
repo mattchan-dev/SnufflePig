@@ -51,11 +51,12 @@ if (evidence) {
   ].join('\n') + '\n')
   writeFileSync(join(evidence, 'observations.txt'), [
     ...observations,
-    'The six guide images are the synthetic screenshots from this revision. This proof runs only the public example.',
+    'The guide images and animation use synthetic inputs. This proof runs only the public example.',
     ...transcript
   ].join('\n') + '\n')
-  for (const name of ['report', 'pear', 'replay', 'calls', 'checks', 'timeline']) {
-    copyFileSync('docs/images/demos/' + name + '.png', join(evidence, 'guide-' + name + '.png'))
+  for (const file of ['report.png', 'pear.png', 'replay.png', 'calls.png', 'checks.png', 'timeline.png',
+    'presszero-replay.png', 'presszero-replay.gif']) {
+    copyFileSync('docs/images/demos/' + file, join(evidence, 'guide-' + file))
   }
 }
 console.log(observations.join('\n'))

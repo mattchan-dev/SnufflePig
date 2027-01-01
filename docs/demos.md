@@ -24,6 +24,71 @@ assume. Show a blank results table and flag anything we can't measure.
 Stop before editing files or running tests.
 ```
 
+The two pear examples use the same plush robot, CrochetBot. One tests how the code responds to a pat. The other compares two designs for the same arm.
+
+<details>
+<summary><strong>See a filled-in example with PressZero</strong></summary>
+
+```text
+Plan a SnufflePig experiment. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What is someone trying to do? Dispute a duplicate $42 charge through PressZero.
+What do I want to learn? How far does the caller get on each layout?
+What should change? Only the layout, phone or desktop.
+What must stay the same? App build, call script and simulated services.
+What should we measure? The last confirmed step and the saved call result.
+
+Use the local call room. Tell me what evidence would distinguish a
+transfer offer from a completed transfer. Flag anything the script
+can't establish about the dispute. Show a blank comparison table.
+Stop before editing files, placing calls or running tests.
+```
+
+</details>
+
+<details>
+<summary><strong>See a filled-in example with the pear’s behavior</strong></summary>
+
+```text
+Plan a SnufflePig experiment. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What is someone trying to do? Pat CrochetBot while hugging the pear.
+What do I want to learn? When does a pat change the pear's response?
+What should change? Pat during the hug, at release or just after release.
+What must stay the same? C++ build, starting state, squeeze and pat strength.
+What should we measure? The gesture and when each arm command changes.
+
+Use Pear Playground to plan the same squeeze with three pat timings.
+Show the sensor reading and both arm commands in a blank results table.
+Explain what we'd still need to measure on a physical pear.
+Stop before editing files or running tests.
+```
+
+</details>
+
+<details>
+<summary><strong>See a filled-in example with the pear’s arm design</strong></summary>
+
+```text
+Plan a SnufflePig experiment. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What is someone trying to do? Get a stronger hug from the same plush pear.
+What do I want to learn? Which arm design squeezes harder for the same air use?
+What should change? Only the shape of CrochetBot's pneumatic arm, A or B.
+What must stay the same? Material, mount, load, starting pose and pressure steps.
+What should we measure? Predicted squeeze force, curl angle and air use.
+
+Check which measurements the model supports. Two shapes can use different
+amounts of air at the same pressure. Show how to compare them at equal
+air use, or explain why we can't. Show a blank comparison table.
+Stop before editing files or running simulations.
+```
+
+</details>
+
 <details>
 <summary><strong>Run the plan once you agree on it</strong></summary>
 
@@ -39,9 +104,9 @@ If the results don't settle my question, explain what remains unknown.
 
 </details>
 
-[Play with a robot](#pear-playground) · [Review a call](#presszero-call-review) · [Try the public example](#try-the-public-example)
+[Watch a PressZero replay](#replay-a-saved-call) · [Explore Pear Playground](#pear-playground) · [Review a call](#presszero-call-review) · [Try the public example](#try-the-public-example)
 
-The dashboards below belong to two private projects. The screenshots use synthetic inputs. You can run the last example with just this repo and Node.js 22 or later.
+The dashboards below belong to two private projects. The screenshots and replay use synthetic inputs. You can run the last example with just this repo and Node.js 22 or later.
 
 ## Pear Playground
 
@@ -95,9 +160,21 @@ PressZero supplies the scenario, browser and server. Its local test uses a simul
 
 At 40 seconds the business **offers** a transfer. Eight seconds later the call ends. The timeline never confirms that the transfer happened or that the bank opened a dispute.
 
-Switch back to **All sources** and select **Goal missed**. The older Bug Hunt call has a saved score of 2/5. The viewer reads that grade in place. The newer view reports **Call completion** and **Private routing** as passing. Actual audio delivery remains unverified here. To check what each participant heard, you’d need a recording from their side. We still need to find out whether the caller got further.
+Those two checks cover the call ending and private audio routing. To confirm what each participant heard, you’d need a recording from their side.
 
-**What to try next.** Ask the agent to draft two versions of the conversation. In one, the disputes team answers. In the other, the call drops during the transfer. What should the app tell the caller in each case?
+### Replay a saved call
+
+**The bike shop charged $42 twice. Did the bank open a dispute?** In the PressZero viewer, switch back to **All sources**, filter by **Goal missed** and open the **Bank dispute** row marked **Video + Timeline**.
+
+![PressZero shows the saved verdict on the left, the call screen in the center and the timeline on the right. Selecting the transfer offer jumps to 0:40. The connection drops on hold at 0:48.](images/demos/presszero-replay.gif)
+
+[Open the full-size screenshot](images/demos/presszero-replay.png) · [Watch the silent replay](images/demos/presszero-replay.gif)
+
+At **0:40** the bank offers a transfer. The caller agrees, goes on hold at **0:45** and loses the connection at **0:48**. Nobody opens a dispute. The app tells the caller what remains to do.
+
+This clip shows the PressZero viewer with a scripted conversation, simulated app states and a sample **2/5** Bug Hunt verdict. The viewer reads that saved score. SnufflePig’s local call checks leave the goal ungraded.
+
+**What to try next.** Ask your agent to change just the ending so the disputes team answers and confirms the claim. Can the caller tell the two outcomes apart?
 
 ## Try the public example
 

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+const demos = readFileSync(new URL('../docs/demos.md', import.meta.url), 'utf8')
+
 test('copied quick-start prompts point to the public guide or the runnable pear example', () => {
-  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  const demos = readFileSync(new URL('../docs/demos.md', import.meta.url), 'utf8')
   const section = readme.split('## Try this in your project\n')[1].split('\n## ')[0]
   const prompts = [...section.matchAll(/^```text\n([\s\S]*?)^```$/gm)].map(match => match[1])
   const repository = 'https://github.com/mattchan-dev/SnufflePig'
@@ -21,6 +22,31 @@ test('copied quick-start prompts point to the public guide or the runnable pear 
     assert.ok(prompt.includes(repository) && prompt.includes(guide), 'Each prompt needs its own starting point')
     assert.doesNotMatch(prompt, /\.\.\/|\/demo\//)
   }
+})
+
+test('the README and demo guide offer the same three filled-in project prompts', () => {
+  const questions = [...readme.matchAll(/^(What .+?\?) \[.+\]$/gm)].map(match => match[1])
+  assert.equal(questions.length, 5)
+  const names = ['PressZero', 'the pear’s behavior', 'the pear’s arm design']
+  const examples = page => [...page.matchAll(/<details>([\s\S]*?)<\/details>/g)]
+    .map(match => match[1]).filter(block => block.includes('See a filled-in example'))
+  const blocks = examples(readme)
+  assert.deepEqual(examples(demos), blocks)
+  assert.equal(blocks.length, names.length)
+  blocks.forEach((block, index) => {
+    assert.ok(block.includes('See a filled-in example with ' + names[index]))
+    const prompt = block.split('```text\n')[1].split('```')[0]
+    const answers = [...prompt.matchAll(/^(What .+?\?) (.+)$/gm)]
+    assert.deepEqual(answers.map(match => match[1]), questions)
+    assert.doesNotMatch(prompt, /\[/)
+  })
+})
+
+test('the README leads to the PressZero replay with a still and an inline animation', () => {
+  assert.ok(readme.includes('(docs/demos.md#replay-a-saved-call)'))
+  const replay = demos.split('### Replay a saved call\n')[1].split('\n## ')[0]
+  assert.match(replay, /!\[.+\]\(images\/demos\/presszero-replay\.gif\)/)
+  assert.ok(replay.includes('(images/demos/presszero-replay.png)'))
 })
 
 test('the guide, images, blueprint and example links work in a standalone checkout', () => {
