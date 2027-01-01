@@ -1,7 +1,8 @@
 # src
 
 covers: src/
-fingerprint:
+fingerprint: src/=d4a9599a00401a0601f3e4cd6690abb4dcce5e67
+last-confirmed: codex-kit-release-20
 
 The root command `snuffle.mjs` calls the shared runner with the example project as its default.
 

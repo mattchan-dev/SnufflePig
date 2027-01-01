@@ -1,7 +1,8 @@
 # examples
 
 covers: examples/
-fingerprint:
+fingerprint: examples/=bc9a889ab25773b37f6ccb9823a5488f8916c0b7
+last-confirmed: codex-kit-release-20
 
 The example varies a single pressure reading while holding a fictional pear.
 

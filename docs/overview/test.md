@@ -1,7 +1,8 @@
 # test
 
 covers: test/
-fingerprint:
+fingerprint: test/=b9b1009e9f0fe18062441c25e172a633ef34d66a
+last-confirmed: codex-kit-release-20
 
 The Node test suite uses synthetic data. Kit also runs the command line example to collect evidence.
 

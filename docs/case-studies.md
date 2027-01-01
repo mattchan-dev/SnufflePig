@@ -2,7 +2,7 @@
 
 [Quick guide](../README.md) · [Design blueprint](../BLUEPRINT.md)
 
-These are summaries of separate product experiments. The runnable [pear example](../examples/pear.mjs) is a small teaching model. It demonstrates the same failure mode with its own timing and code. This repository contains no product source, recordings or engineering files from either project.
+These are summaries of separate product experiments. The runnable [pear example](../examples/pear.mjs) is a small teaching model. It demonstrates the same failure mode with its own timing and code. The [demo guide](demos.md) shows synthetic examples. Both projects keep their source code, raw recordings and engineering files private.
 
 ## CrochetBot
 
