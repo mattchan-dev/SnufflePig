@@ -8,25 +8,24 @@
 
 SnufflePig is a local testing framework for developers and AI coding agents. Try a situation someone might encounter, run the parts of your product you care about and simulate the rest. Save the evidence so someone else can check what happened.
 
-[Start with an AI agent](#start-with-an-ai-agent) · [Try it yourself](#try-it) · [Demos with screenshots](docs/demos.md) · [Quick guide (PDF)](docs/quick-guide.pdf) · [Blueprint](BLUEPRINT.md) · [Agent guide](docs/agent-guide.md) · [MIT](LICENSE)
+## Try this in your project
 
-## Start with an AI agent
-
-Open your project in your coding agent. Copy the prompt below and fill in the brackets. If you only know the question, write **unsure** for the rest. A fair comparison holds other conditions steady so you can tell what made a difference. It can still end without a clear winner.
+**Copy this into your coding agent.** Open your project, fill in the brackets and write **unsure** for anything you want help with.
 
 ```text
-Help me plan my first SnufflePig experiment. Read my project's instructions
+Help me explore my product with SnufflePig. Read my project's instructions
 and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
 
+What is someone trying to do? [A situation or goal]
 What do I want to learn? [My question or decision]
 What should change? [Designs, versions or actions to try]
 What must stay the same? [Starting conditions, inputs or limits]
 What should we measure? [The outcome I care about]
 
-Inspect what's already here. Propose one small test. Explain what would
-run, what we'd simulate and which assumptions need my input. Show me
-an empty results table. If we can't measure something, tell me what's
-missing. Stop before editing files or running tests.
+Inspect my project. Suggest a typical case and two variations I might
+overlook. Explain what would run, what we'd simulate and what we'd
+assume. Show a blank results table and flag anything we can't measure.
+Stop before editing files or running tests.
 ```
 
 <details>
@@ -36,6 +35,7 @@ missing. Stop before editing files or running tests.
 Plan a SnufflePig experiment in my project. Read my project's instructions
 and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
 
+What is someone trying to do? Get a hug from a soft robot.
 What do I want to learn? Which arm gives a stronger squeeze for the same air use?
 What should change? Only the shape of the arm, design A or B.
 What must stay the same? Material, mount, load, starting pose and pressure steps.
@@ -79,6 +79,10 @@ If the results don't settle my question, explain what remains unknown.
 ```
 
 </details>
+
+A fair comparison holds other conditions steady so you can tell what made a difference. It can still end without a clear winner.
+
+[See product demos](docs/demos.md) · [Try it yourself](#try-it) · [Quick guide (PDF)](docs/quick-guide.pdf) · [Blueprint](BLUEPRINT.md) · [Agent guide](docs/agent-guide.md) · [MIT](LICENSE)
 
 ## One squeeze, two hugs
 

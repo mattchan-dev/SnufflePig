@@ -4,10 +4,16 @@ import test from 'node:test'
 
 test('copied quick-start prompts point to the public guide or the runnable pear example', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  const section = readme.split('## Start with an AI agent\n')[1].split('\n## ')[0]
+  const demos = readFileSync(new URL('../docs/demos.md', import.meta.url), 'utf8')
+  const section = readme.split('## Try this in your project\n')[1].split('\n## ')[0]
   const prompts = [...section.matchAll(/^```text\n([\s\S]*?)^```$/gm)].map(match => match[1])
   const repository = 'https://github.com/mattchan-dev/SnufflePig'
   const guide = 'docs/agent-guide.md'
+  assert.ok(prompts[0].includes('[A situation or goal]'))
+  for (const page of [readme, demos]) {
+    const intro = page.split('<details>')[0]
+    assert.ok(intro.includes(prompts[0]), 'The same starter prompt must be visible before expanding any examples')
+  }
   assert.ok(prompts.some(prompt => prompt.includes(repository + '/blob/main/' + guide)))
   const example = prompts.find(prompt => prompt.includes('node snuffle.mjs run pear --json'))
   assert.ok(example?.includes(repository) && example.includes(guide))

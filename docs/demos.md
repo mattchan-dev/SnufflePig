@@ -1,71 +1,89 @@
 # SnufflePig in action
 
-Start with a puzzle you can [run locally](#one-squeeze-two-hugs). Then see how two teams use the same framework to [replay a gesture](#pear-playground) and [review a call](#presszero-call-review).
+**What might someone do with your product that you haven’t tried yet?**
 
-The public example runs offline with Node.js 22 or later. The two product dashboards live in private projects. All screenshots use synthetic inputs.
+Give your coding agent a situation to explore. It can use your simulator or test app, try variations and bring back the moments worth watching. SnufflePig runs the cases and saves the inputs, results and events so you can see what happened.
 
-## One squeeze, two hugs
+## Try this in your project
 
-**Can both cases pass if the toy hugs twice?** From the [SnufflePig checkout](../README.md#try-it), run the [JavaScript pear](../examples/pear.mjs).
-
-```sh
-node snuffle.mjs run pear --json
-```
-
-Open `report.html` inside the printed `runFolder`. Compare the hug counts under **Observed**, then select **pear-002** to inspect its events.
-
-![The report shows two passes and one open question. Each first hug lasts 4,000 ms, but the second case has two hugs.](images/demos/report.png)
-
-The simulated hands hold the pear for six seconds in both cases. The code only sees a pressure reading. The [plan](../examples/plans/pear.json) changes a single reading for 20 milliseconds.
-
-| Time | pear-001 | pear-002 |
-| --- | --- | --- |
-| 0 ms | Hug starts | Hug starts |
-| 4,000 ms | First hug ends | First hug ends |
-| 4,500 ms | Pressure dips to 0.8 kPa | Pressure dips to 0.7 kPa |
-| 4,520 ms | Back to 3 kPa. Arms stay at rest. | Back to 3 kPa. Another hug starts. |
-| 6,000 ms | Hands let go | Hands let go |
-
-The toy treats pressure **below** 0.8 kPa as a release. Both cases passed because the rule only limits the first hug. A separate question remains for the designer. Should a brief dip let the toy hug again?
-
-**Try it with an agent.** Replace `RUN_FOLDER` with the same `runFolder` path. The first command summarizes the result. The second shows the readings and commands behind it.
-
-```sh
-node snuffle.mjs brief "RUN_FOLDER" --json
-node snuffle.mjs inspect "RUN_FOLDER" --json
-```
+**Copy this into your coding agent.** Open your project, fill in the brackets and write **unsure** for anything you want help with.
 
 ```text
-Use the saved events to explain why the two cases diverged. Cite the
-first different reading and the first different command. Propose a
-follow-up case where the person actually lets go. What evidence would
-let us tell that apart from a brief sensor dip?
+Help me explore my product with SnufflePig. Read my project's instructions
+and https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+
+What is someone trying to do? [A situation or goal]
+What do I want to learn? [My question or decision]
+What should change? [Designs, versions or actions to try]
+What must stay the same? [Starting conditions, inputs or limits]
+What should we measure? [The outcome I care about]
+
+Inspect my project. Suggest a typical case and two variations I might
+overlook. Explain what would run, what we'd simulate and what we'd
+assume. Show a blank results table and flag anything we can't measure.
+Stop before editing files or running tests.
 ```
+
+<details>
+<summary><strong>Run the plan once you agree on it</strong></summary>
+
+```text
+Use the plan we agreed on and the project instructions. Read
+https://github.com/mattchan-dev/SnufflePig/blob/main/docs/agent-guide.md
+Connect SnufflePig to the existing code or model in my project.
+Keep the setup and recordings here. Run the approved cases locally
+without physical devices or paid services. Record the version and inputs
+for each case. Show the results side by side and link to the evidence.
+If the results don't settle my question, explain what remains unknown.
+```
+
+</details>
+
+[Play with a robot](#pear-playground) · [Review a call](#presszero-call-review) · [Try the public example](#try-the-public-example)
+
+The dashboards below belong to two private projects. The screenshots use synthetic inputs. You can run the last example with just this repo and Node.js 22 or later.
 
 ## Pear Playground
 
-**Does a pat interrupt a hug?** CrochetBot’s simulator runs the product’s C++ behavior on a computer. A person can drag, squeeze and pat the pear. The simulator turns those actions into sensor readings and animates the arm commands it gets back.
+CrochetBot is a plush pear that hugs back. You’ve tried a pat. You’ve tried a squeeze. **What happens when someone does both at once?**
+
+> Try a few ways people might play with the pear. Pick it up and pat it. Hold it for a while. Loosen your grip, then squeeze again. Show me when it changes gestures and what the person was doing at that moment.
+
+The agent can start with four scenarios already in the playground. Each one runs the same C++ behavior on a computer. The simulator turns hand movements into sensor readings and animates the arm commands it gets back.
+
+| Scenario | What to watch for |
+| --- | --- |
+| Pick up, swing and pat | Does the pear react to a pat while it’s moving? |
+| Hold for six seconds | What do the arms do while the person keeps holding? |
+| Loosen and squeeze again | How much does the grip have to change before the pear responds again? |
+| Pat during a hug | Does the same pat get a different response once the person lets go? |
 
 ![A pat registers at 82 percent while squeeze pressure is 3.40 kPa. The C++ behavior still requests a hug with both arms at 100 percent.](images/demos/pear.png)
 
-In **Pat during a hug**, the first pat lands while the pear is being squeezed. At 1.3 seconds the tap has registered and the hug continues. The second pat comes after release and makes one arm wiggle.
+**Look at the two pats.** Both have 82% intensity. The first registers during the hug, and the pear keeps hugging. After release, the second makes one arm wiggle. Now the team has a design question. Should the pear acknowledge the first pat in some other way?
 
-### Compare the same interaction across builds
+### Try your own gesture, then replay it
 
 1. Choose **Record play**, hold the belly, pat the head and let go. Choose **Stop & save**. The simulator saves the hand controls every 20 ms.
-2. Expand **Running C++** to check which build ran. It shows the Git revision and local edits when available, plus fingerprints for the source and executable. This screenshot uses a source snapshot without Git history.
-3. After changing the behavior, choose **Rebuild**. Check the running version again. A failed build leaves the previous program running.
-4. Select the recording and choose **Replay**. The simulator regenerates the readings from the saved controls. If the commands differ, compare the first changed time and the two sets of arm targets.
+2. Expand **Running C++** to check which build ran. It shows the Git revision and local edits when available, plus fingerprints for the source and executable. The screenshot uses a source snapshot without Git history.
+3. After changing the behavior, choose **Rebuild**. A failed build leaves the previous program running.
+4. Select the recording and choose **Replay**. The simulator regenerates the readings from the same controls. If the arm commands change, you can see the first difference and compare both sets of targets.
 
 ![Replaying the same build shows matching arm commands throughout the 3.6-second interaction and a link to the report.](images/demos/replay.png)
 
-Here the same build produced the same arm commands at every step. **100% is a request from the code.** Measuring actual grip or movement speed requires physical evidence. Replay also starts after touch recognition, so it cannot tell you whether a touchscreen recognized a pinch correctly.
+Here we replayed the same build to confirm that the commands matched at every step. **100% is a request from the code.** Measuring grip or movement speed takes a physical test. Replay starts after touch recognition, so it cannot check how the touchscreen interpreted a pinch.
 
 ## PressZero call review
 
-**The call ended. Did the caller get help?** PressZero shows new SnufflePig runs alongside older Bug Hunt results. This example uses four fictional calls and sample version labels.
+PressZero helps people make calls. Imagine someone wants to dispute a charge. **How far do they get on a phone and on a desktop?**
+
+> Try the same bank dispute on both layouts. Keep the script and services the same. Show me how each call ended and the last thing we know about the dispute.
+
+PressZero supplies the scenario, browser and server. Its local test uses a simulated call room and substitutes for the phone, voice and AI services. A fixed script can exercise the call controls. Evaluating a conversation takes a script that follows the caller’s goal and a way to judge the outcome.
 
 ![Call review lists two new bank dispute runs with passing checks and two older calls with saved goal scores.](images/demos/calls.png)
+
+**Follow one case across runs.** The four calls and version labels here are fictional.
 
 1. Search for **Bank dispute**. Three calls match. The **Source / version** column shows where each result came from.
 2. Filter by **SnufflePig** to compare desktop and phone. Both calls lasted 48 seconds. Both passed the call checks. Neither has a grade for the caller’s goal.
@@ -77,10 +95,47 @@ Here the same build produced the same arm commands at every step. **100% is a re
 
 At 40 seconds the business **offers** a transfer. Eight seconds later the call ends. The timeline never confirms that the transfer happened or that the bank opened a dispute.
 
-Switch back to **All sources** and select **Goal missed**. The older Bank dispute call has a score of 2/5. The viewer reads that saved grade in place. A newer passing call check alone tells us nothing about whether the caller’s outcome improved.
+Switch back to **All sources** and select **Goal missed**. The older Bug Hunt call has a saved score of 2/5. The viewer reads that grade in place. The newer checks tell us whether the call ended and where audio went. We still need to find out whether the caller got further.
 
-## Try this in your project
+**What to try next.** Ask the agent to draft two versions of the conversation. In one, the disputes team answers. In the other, the call drops during the transfer. What should the app tell the caller in each case?
 
-Start with [a fill-in prompt](../README.md#start-with-an-ai-agent). Tell your agent what to vary, what to hold steady and what outcome matters. Ask it to [connect the product](../CONTRIBUTING.md#use-your-own-project) and show the first difference in the saved events. A custom dashboard can come later.
+## Try the public example
 
-[Agent guide](agent-guide.md) · [Case studies](case-studies.md) · [Design blueprint](../BLUEPRINT.md)
+Want to see what your agent can investigate without either product? Use the small [JavaScript pear](../examples/pear.mjs) from the [public checkout](../README.md#try-it). It takes one input, a pressure reading.
+
+> Someone keeps holding the toy for six seconds. The sensor briefly reads less pressure. How sensitive is the response to that reading?
+
+```sh
+node snuffle.mjs run pear --json
+```
+
+Open `report.html` inside the printed `runFolder`. Compare the hug counts under **Observed**, then select **pear-002** to inspect its events.
+
+![The report shows two passes and one open question. Each first hug lasts 4,000 ms, but the second case has two hugs.](images/demos/report.png)
+
+Replace `RUN_FOLDER` with the same `runFolder` path to read the summary and the original events.
+
+```sh
+node snuffle.mjs brief "RUN_FOLDER" --json
+node snuffle.mjs inspect "RUN_FOLDER" --json
+```
+
+<details>
+<summary>What to look for in the events</summary>
+
+The [plan](../examples/plans/pear.json) changes one reading for 20 milliseconds. At 4,500 ms the sensor reads 0.8 kPa in one case and 0.7 kPa in the other. At 4,520 ms both readings return to 3 kPa. Only the second case requests another hug. Both pass because the check limits the first hug to four seconds.
+
+</details>
+
+**Go beyond the two supplied cases.** Give your agent this prompt in a scratch checkout.
+
+```text
+Read docs/agent-guide.md. Use a temporary copy of the pear example.
+Try pressure dips from 0.5 to 1.0 kPa in steps of 0.1. Keep the hold,
+timing and behavior code fixed. Run the cases locally. Group them by
+the gestures you observe. Find two neighboring readings that produce
+different responses, if any. Show me the events and suggest one new
+situation to try. Leave the original example unchanged.
+```
+
+[Connect your product](../CONTRIBUTING.md#use-your-own-project) · [Agent guide](agent-guide.md) · [Case studies](case-studies.md) · [Design blueprint](../BLUEPRINT.md)
