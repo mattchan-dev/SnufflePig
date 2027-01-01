@@ -6,8 +6,9 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { loadRun } from '../src/cli.mjs'
-import { createStudioServer, runHistory } from '../src/studio.mjs'
+import { loadRun, runPlan } from '../src/cli.mjs'
+import { renderReport } from '../src/report.mjs'
+import { createStudioServer, historyPage, runHistory } from '../src/studio.mjs'
 
 const evidence = process.env.KIT_EVIDENCE_DIR
 const directory = mkdtempSync(join(tmpdir(), 'studio-proof-'))
@@ -102,15 +103,60 @@ async function checkHistory(page, origin, id) {
     'Chromium searched the two-case recording on a phone layout.', collision + ' → only ' + labels[1] + ' appeared.')
 }
 
+async function recordMixedResults() {
+  const plan = { product: 'demo', scenario: 'response', setup: 'synthetic', cases: [
+    { id: 'first', label: 'First example', ms: 50 },
+    { id: 'second', label: 'Second example', ms: 120 },
+    { id: 'paused', label: 'Paused example', ms: 130 },
+    { id: 'removed', label: 'Removed example', ms: 140 },
+    { id: 'last', label: 'Last example', ms: 150 }
+  ] }
+  const adapter = {
+    description: { ...plan, maxCases: 5, scope: ['timing'], checks: ['response-time'] },
+    resolveCase: parameters => ({ scenario: { parameters } }),
+    run(_, attempt) {
+      const { ms } = attempt.scenario.parameters
+      const status = ms <= 100 ? 'pass' : 'fail'
+      const checks = [{ id: 'response-time', evaluates: ['timing'], status, expected: { maxMs: 100 }, observed: { ms }, evidence: [1] }]
+      return { trace: [{ seq: 1, source: 'fixture', kind: 'response', atMs: ms, data: { ms } }],
+        result: { status, checks, executed: ['timing'] } }
+    }
+  }
+  const { runFolder } = await runPlan({ name: 'mixed', root: directory, directory, plan, adapter })
+  const entries = loadRun(runFolder)
+  assert.deepEqual(entries.map(entry => entry.result.status), ['pass', 'fail', 'fail', 'fail', 'fail'])
+  const items = entries.map(({ attempt, result }, index) => ({
+    scenario: attempt.scenario.parameters.id, label: attempt.scenario.parameters.label, subtitle: 'Recorded response',
+    outcome: result.status, status: result.status, href: '/report#case-' + index
+  }))
+  return { entries, group: { id: 'mixed', started: Date.now(), items } }
+}
+
 async function checkPaidApproval(page) {
   const executions = []
-  const configuration = { title: 'Synthetic setup', steps: [], scope: 'Approval', excludes: 'Real providers' }
-  const scenarios = [{ id: 'first', label: 'First example' }, { id: 'second', label: 'Second example', detail: 'Original input' }]
+  const { entries, group } = await recordMixedResults()
+  const configuration = {
+    title: 'Synthetic setup', scope: 'Approval', excludes: 'Real providers',
+    steps: [
+      { label: 'Response time', detail: 'Synthetic input in milliseconds', type: 'Simulated', simulated: true },
+      { label: 'Batch approval', detail: 'Requires fresh consent for each run', type: 'Real' },
+      { label: 'Execution', detail: 'Records the selected IDs without billing', type: 'Simulated', simulated: true }
+    ]
+  }
+  const scenarios = [
+    { id: 'first', label: 'First example', detail: '50 ms response' },
+    { id: 'second', label: 'Second example', detail: 'Original input' },
+    { id: 'paused', label: 'Paused example', disabled: 'Unavailable' },
+    { id: 'last', label: 'Last example', detail: '150 ms response' }
+  ]
   const server = createStudioServer({
     catalog: () => ({ product: 'Approval demo', paid: true, configuration, scenarios }),
     preview: () => ({ summary: 'One test credit. Simulated billing. No charge.' }),
     execute: batch => { executions.push(batch.selection); return '/' },
-    review: (_, response) => response.end('Synthetic run complete')
+    review(request, response) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      response.end(request.url === '/report' ? renderReport(entries) : historyPage({ product: 'Approval demo', studio: true, groups: [group] }))
+    }
   })
   try {
     server.listen(0, '127.0.0.1')
@@ -119,12 +165,12 @@ async function checkPaidApproval(page) {
     await page.goto(origin + '/new')
     await page.check('input[value="second"]')
     configuration.title = 'Revised setup'
-    scenarios[1].detail = 'Revised input'
+    scenarios[1].detail = 'Revised input · 120 ms response'
     await page.click('#review')
     await page.getByText(/Reload the page/).waitFor()
     assert.equal(await page.isVisible('dialog'), false)
     await page.reload()
-    await page.getByText('Revised input').waitFor()
+    await page.getByText('Revised input · 120 ms response').waitFor()
     await page.check('input[value="second"]')
     await page.click('#review')
     await page.locator('dialog').waitFor()
@@ -141,6 +187,32 @@ async function checkPaidApproval(page) {
     assert.deepEqual(executions, [['second']])
     record('Paid approval applies to the setup shown.', 'Chromium tried a stale page, reloaded, selected only the second example and checked consent before starting.',
       'Stale review refused. Start disabled until consent. Synthetic executor saw ' + JSON.stringify(executions) + ' once. No paid provider.')
+    await page.setViewportSize({ width: 1240, height: 850 })
+    const retry = page.getByRole('link', { name: 'Select failed cases (4)', exact: true })
+    await retry.waitFor()
+    await capture(page, 'mixed-results')
+    await retry.click()
+    await page.getByText(/Only available scenarios are selected/).waitFor()
+    const selected = await page.locator('.choices input:checked').evaluateAll(inputs => inputs.map(input => input.value))
+    assert.deepEqual(selected, ['second', 'last'])
+    assert.ok(await page.isDisabled('input[value="paused"]'))
+    assert.equal(await page.locator('input[value="removed"]').count(), 0)
+    assert.doesNotMatch(await page.innerText('.choices'), /undefined/)
+    await capture(page, 'retry-selection')
+    await page.click('#review')
+    await page.locator('dialog').waitFor()
+    assert.deepEqual(await page.locator('#selected li').allTextContents(), ['Second example', 'Last example'])
+    assert.equal(await page.isChecked('#approval input'), false)
+    assert.ok(await page.isDisabled('#start'))
+    assert.deepEqual(executions, [['second']])
+    await capture(page, 'retry-review')
+    await page.check('#approval input')
+    await page.click('#start')
+    await page.waitForURL(origin + '/')
+    assert.deepEqual(executions, [['second'], selected])
+    record('Retry includes only available failed cases and needs fresh consent.',
+      'Chromium opened a saved synthetic run with one pass and four failures, followed Select failed cases, reviewed and approved.',
+      'Skipped first (passed), paused (disabled) and removed (absent). Selected, reviewed and executed once after new consent: ' + JSON.stringify(executions[1]))
   } finally {
     server.close()
   }

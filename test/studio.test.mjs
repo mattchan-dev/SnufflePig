@@ -125,6 +125,18 @@ test('the offline pear passes only the selected pressure case to the runner and 
   assert.equal((await get('/run/bad/report')).status, 404)
 })
 
+test('the retry link includes only failed scenarios and requires an interactive Studio', () => {
+  const groups = [{ id: 'mixed', started: 1, items: ['pass', 'fail', 'inconclusive', 'fail'].map((status, index) => ({
+    scenario: 'case-' + index, label: 'Example', subtitle: '', outcome: status, status, href: '/example'
+  })) }]
+  const history = studio => historyPage({ product: 'Demo', groups, studio })
+  assert.doesNotMatch(history(false), /Select failed cases/)
+  const fragment = history(true).match(/href="\/new#([^"]+)"/)[1]
+  assert.deepEqual(JSON.parse(decodeURIComponent(fragment)), ['case-1', 'case-3'])
+  groups[0].items = groups[0].items.filter(item => item.status !== 'fail')
+  assert.doesNotMatch(history(true), /Select failed cases/)
+})
+
 test('history escapes adapter fields and unavailable recording names', () => {
   const html = historyPage({ product: '<name>', unavailable: ['<bad>'], groups: [{
     started: 1, id: 'record', items: [{ label: '<script>bad', outcome: '"<b>', subtitle: '', href: '/example' }]
