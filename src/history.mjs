@@ -52,6 +52,7 @@ function entryRow(run, item) {
 }
 
 export function historyPage({ product, groups, unavailable = [], selected, studio, unit = 'case', title = 'Run history', before = '' }) {
+  if (studio) title = 'Runs'
   const items = groups.flatMap(run => run.items)
   const outcomes = [...new Set(items.map(item => item.outcome))]
   const rows = groups.map(run => {
@@ -64,7 +65,12 @@ export function historyPage({ product, groups, unavailable = [], selected, studi
   }).join('')
   return page({ product, title, studio }, `
     ${selected ? `<a class="back" href="/">← All ${escapeText(unit)}s</a>` : ''}
-    <div class="heading"><h1>${escapeText(title)}</h1><span id="count" role="status">${items.length} ${escapeText(unit)}${items.length === 1 ? '' : 's'}</span></div>
+    <div class="heading"><h1>${escapeText(title)}</h1>${studio ? `<a class="add-run" href="/new">+ New run</a></div>
+    <section id="queue" aria-label="Run queue" hidden></section>
+    <p id="queue-error" role="alert" hidden></p>
+    <dialog id="stop"><h2>Cancel this batch?</h2><p></p><div class="actions">
+    <button id="keep">Keep batch</button><button id="confirm-stop">Cancel batch</button></div></dialog>
+    <div class="heading saved"><h2>Saved results</h2>` : ''}<span id="count" role="status">${items.length} ${escapeText(unit)}${items.length === 1 ? '' : 's'}</span></div>
     ${before}
     ${unavailable.length ? `<details><summary>Could not verify ${unavailable.length} saved ${unavailable.length === 1 ? 'entry' : 'entries'}</summary>${unavailable.map(escapeText).join(', ')}</details>` : ''}
     <div class="filters" role="search">
@@ -80,17 +86,27 @@ export function historyPage({ product, groups, unavailable = [], selected, studi
     <script>
       const unit = ${JSON.stringify(unit).replaceAll('<', '\\u003c')}
 
-      for (const time of document.querySelectorAll('time[datetime]')) {
-        const date = new Date(time.dateTime)
-        const small = time.querySelector('small')
-        small.textContent = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-        time.replaceChildren(date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), small)
+      function localTimes() {
+        for (const time of document.querySelectorAll('time[datetime]')) {
+          const date = new Date(time.dateTime)
+          const small = time.querySelector('small')
+          small.textContent = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+          time.replaceChildren(date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), small)
+        }
       }
+      localTimes()
       const search = document.getElementById('filter');
       const outcome = document.getElementById('outcome');
       const clear = document.getElementById('clear');
-      const rows = [...document.querySelectorAll('.entry')];
-      const keys = rows.map(row => (row.dataset.key + ' ' + row.textContent).toLowerCase().replace(/\\s+/g,' '));
+      let rows = [...document.querySelectorAll('.entry')];
+      const rowKeys = () => rows.map(row => (row.dataset.key + ' ' + row.textContent).toLowerCase().replace(/\\s+/g,' '));
+      let keys = rowKeys()
+      document.addEventListener('results', () => {
+        localTimes()
+        rows = [...document.querySelectorAll('.entry')]
+        keys = rowKeys()
+        restore()
+      })
       function filter() {
         const query = search.value.trim().toLowerCase();
         const words = query.split(/\\s+/);

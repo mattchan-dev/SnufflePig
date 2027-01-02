@@ -145,7 +145,7 @@ test('history escapes adapter fields and unavailable recording names', () => {
   assert.match(html, /&lt;script&gt;bad/)
 })
 
-test('blocked previews and concurrent batches never reach execution', async context => {
+test('blocked previews never run and a failed batch keeps diagnostics private', async context => {
   let blocked = 'Missing provider'
   const execution = Promise.withResolvers()
   const { get, post } = await client(context, createStudioServer({
@@ -159,9 +159,58 @@ test('blocked previews and concurrent batches never reach execution', async cont
   blocked = undefined
   const second = await (await post('/preview', request)).json()
   assert.equal((await post('/start', { ticket: second.ticket, approval: true })).status, 202)
-  assert.equal((await post('/preview', request)).status, 409)
+  assert.equal((await post('/preview', request)).status, 200)
   execution.reject(new Error('Private details'))
   const state = await (await get('/status')).json()
   assert.equal(state.phase, 'failed')
   assert.doesNotMatch(JSON.stringify(state), /Private details/)
+})
+
+test('queued runs wait for shutdown, use one approval each and skip removed or changed plans', async context => {
+  const launches = []
+  const scenarios = ['one', 'two', 'three', 'four'].map(id => ({ id, label: id }))
+  let changed = false
+  const { get, post } = await client(context, createStudioServer({
+    catalog: () => ({ configuration, scenarios, paid: true }),
+    preview: ([id]) => ({ summary: id, cost: id === 'three' && changed ? 2 : 1 }),
+    cancellable: true,
+    execute: ({ selection }, { progress, signal }) => {
+      const completion = Promise.withResolvers()
+      launches.push({ selection, signal, completion })
+      progress(selection[0])
+      return completion.promise
+    }
+  }))
+  const version = await pageVersion(get)
+  const status = async () => (await get('/status')).json()
+  async function submit(id) {
+    const { ticket } = await (await post('/preview', { version, selection: [id] })).json()
+    const response = await post('/start', { ticket, approval: true })
+    assert.equal(response.status, 202)
+    assert.equal((await post('/start', { ticket, approval: true })).status, 400)
+    return response.json()
+  }
+  const first = await submit('one')
+  const second = await submit('two')
+  await submit('three')
+  const last = await submit('four')
+  assert.deepEqual((await status()).jobs.map(job => job.phase), ['running', 'queued', 'queued', 'queued'])
+  assert.equal((await post('/cancel', second, 'https://example.invalid')).status, 403)
+  assert.equal((await post('/cancel', second)).status, 200)
+  assert.equal((await post('/cancel', second)).status, 409)
+  assert.equal((await post('/cancel', first)).status, 200)
+  assert.ok(launches[0].signal.aborted)
+  assert.equal((await status()).phase, 'stopping')
+  assert.equal(launches.length, 1)
+  changed = true
+  launches[0].completion.reject(new Error('Cancelled'))
+  const state = await status()
+  assert.equal(state.id, last.id)
+  assert.equal(state.current, 0)
+  assert.deepEqual(state.notices.map(item => item.phase), ['failed', 'cancelled', 'cancelled'])
+  assert.deepEqual(launches.map(job => job.selection), [['one'], ['four']])
+  assert.equal((await post('/cancel', last)).status, 409)
+  assert.equal(launches[1].signal.aborted, false)
+  launches[1].completion.resolve('/#last')
+  assert.equal((await status()).location, '/#last')
 })

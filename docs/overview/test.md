@@ -18,4 +18,4 @@ The Node test suite uses synthetic data. Kit also runs the command line example 
 
 - `test/studio-proof.mjs`: Runs one and both pressure cases and checks both report links. Chromium also checks stale pages, filtering, approval and retrying available failures from a saved synthetic batch.
 
-- `test/studio.test.mjs`: Checks offline execution, result links, escaping and paid approval with synthetic cases.
+- `test/studio.test.mjs`: Checks offline execution, result links, escaping, paid approval, queue order and cancellation with synthetic cases.

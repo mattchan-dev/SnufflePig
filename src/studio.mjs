@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { isDeepStrictEqual } from 'node:util'
+import { createQueue } from './queue.mjs'
 import { newRun } from './view.mjs'
 import { requireValue } from './recording.mjs'
 export { historyPage, runHistory, reviewVersion } from './history.mjs'
@@ -24,9 +25,9 @@ function catalogVersion(snapshot) {
   return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')
 }
 
-export function createStudioServer({ catalog, preview, execute, review }) {
-  let pending
-  let state = { phase: 'idle' }
+export function createStudioServer({ catalog, preview, execute, review, cancellable }) {
+  const pending = new Map()
+  const queue = createQueue({ execute, proposal, cancellable })
   function proposal(selection, version) {
     const snapshot = catalog()
     requireValue(catalogVersion(snapshot) === version, 'Reload the catalog')
@@ -36,7 +37,8 @@ export function createStudioServer({ catalog, preview, execute, review }) {
       selection.every(id => available.has(id)), 'Choose distinct available scenarios')
     const plan = preview(selection)
     requireValue(typeof paid === 'boolean' && typeof plan.summary === 'string', 'Invalid preview')
-    return structuredClone({ selection, configuration, paid, plan })
+    const labels = selection.map(id => scenarios.find(item => item.id === id).label ?? id)
+    return structuredClone({ selection, configuration, paid, plan, labels })
   }
   return createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
@@ -48,7 +50,7 @@ export function createStudioServer({ catalog, preview, execute, review }) {
     const route = request.url
     if (['GET', 'HEAD'].includes(request.method)) {
       try {
-        if (catalog && route === '/status') return reply(response, 200, state)
+        if (catalog && route === '/status') return reply(response, 200, queue.status())
         if (catalog && route === '/new') {
           const snapshot = catalog()
           const html = newRun(snapshot, catalogVersion(snapshot))
@@ -61,33 +63,30 @@ export function createStudioServer({ catalog, preview, execute, review }) {
         return response.writeHead(422).end('Cannot open this recording. Check the saved evidence.')
       }
     }
-    if (!catalog || request.method !== 'POST' || !['/preview', '/start'].includes(route) ||
+    if (!catalog || request.method !== 'POST' || !['/preview', '/start', '/cancel'].includes(route) ||
       request.headers.origin !== 'http://' + host || request.headers['content-type'] !== 'application/json') {
       return response.writeHead(403).end()
     }
     try {
       const body = await readBody(request)
-      if (state.phase === 'running') return reply(response, 409, { error: 'Another batch is running.' })
+      if (route === '/cancel') {
+        if (!queue.cancel(body.id, body.phase)) return reply(response, 409, { error: 'This run can no longer be cancelled.' })
+        return reply(response, 200, queue.status())
+      }
+      for (const [ticket, plan] of pending) if (Date.now() >= plan.expires) pending.delete(ticket)
       if (route === '/preview') {
         const batch = proposal(body.selection, body.version)
         const { summary, blocked } = batch.plan
-        pending = { ticket: randomUUID(), batch, version: body.version, expires: Date.now() + 300000 }
-        return reply(response, 200, { ticket: pending.ticket, paid: batch.paid, summary, blocked })
+        const ticket = randomUUID()
+        pending.set(ticket, { batch, version: body.version, expires: Date.now() + 300000 })
+        return reply(response, 200, { ticket, paid: batch.paid, summary, blocked, queued: queue.status().jobs.length > 0 })
       }
-      requireValue(Object.keys(body).every(key => ['ticket', 'approval'].includes(key)) && pending && body.ticket === pending.ticket, 'Review the batch first')
-      const { batch, expires, version } = pending
-      pending = undefined
+      requireValue(Object.keys(body).every(key => ['ticket', 'approval'].includes(key)) && pending.has(body.ticket), 'Review the batch first')
+      const { batch, expires, version } = pending.get(body.ticket)
+      pending.delete(body.ticket)
       requireValue(Date.now() < expires && !batch.plan.blocked && (!batch.paid || body.approval === true) &&
         isDeepStrictEqual(batch, proposal(batch.selection, version)), 'Review the batch again')
-      const id = randomUUID()
-      state = { phase: 'running', id, count: batch.selection.length }
-      Promise.resolve().then(() => execute(batch)).then(location => {
-        requireValue(typeof location === 'string' && /^\/(?![\\/])/.test(location), 'Expected a local results page')
-        state = { phase: 'complete', id, location }
-      }).catch(() => {
-        state = { phase: 'failed', id }
-      })
-      return reply(response, 202, state)
+      return reply(response, 202, queue.enqueue(batch, version))
     } catch {
       return reply(response, 400, { error: 'Selection, setup or approval changed or is invalid. Reload the page and review the run again.' })
     }

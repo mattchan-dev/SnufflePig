@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 const styles = readFileSync(new URL('./studio.css', import.meta.url), 'utf8')
+const activity = readFileSync(new URL('./activity.js', import.meta.url), 'utf8')
 const controls = readFileSync(new URL('./selection.js', import.meta.url), 'utf8')
 export const escapeText = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
@@ -13,8 +14,8 @@ export function page({ product, title, studio, active }, body) {
       <rect x="10.5" y="20" width="19" height="12" rx="6" fill="#ff849e"/><path d="M16.5 25v2m7-2v2" stroke-width="3" stroke-linecap="round"/>
       <circle cx="13" cy="16" r="1"/><circle cx="27" cy="16" r="1"/>
     </svg>SnufflePig <span>/</span> ${escapeText(product)}
-    ${studio ? `<nav><a href="/new" ${active ? 'aria-current="page"' : ''}>New run</a><a href="/" ${active ? '' : 'aria-current="page"'}>History</a></nav>` : ''}
-  </div></header><main class="wrap">${body}</main></body></html>`
+    ${studio ? `<nav><a href="/new" ${active ? 'aria-current="page"' : ''}>New run</a><a href="/" ${active ? '' : 'aria-current="page"'}>Runs</a></nav>` : ''}
+  </div></header><main class="wrap">${body}</main>${studio ? `<script type="module">${activity}</script>` : ''}</body></html>`
 }
 
 export function configurationView({ title, steps, scope, excludes, notice }) {
@@ -30,6 +31,7 @@ export function newRun({ product, scenarios, configuration, paid }, version) {
   const groups = [...new Set(scenarios.map(item => item.group).filter(Boolean))]
   return page({ product, title: 'New test run', studio: true, active: true }, `
   <div class="heading"><h1>New test run</h1></div>
+  <a href="/" id="live" hidden></a>
   <div class="workspace">
     <section class="panel chooser">
       <div class="heading"><h2>Scenarios</h2><span id="count" role="status"></span></div>
@@ -49,7 +51,7 @@ export function newRun({ product, scenarios, configuration, paid }, version) {
     <button class="primary" id="review" data-version="${version}" disabled>Review run <span aria-hidden="true">→</span></button></div>
   <p id="status" role="status"></p>
   <dialog aria-labelledby="review-title"><h2 id="review-title">Review run</h2>
-    <p>${escapeText(configuration.title)}</p><ul id="selected"></ul><div id="estimate"></div>
+    <p>${escapeText(configuration.title)}</p><ul id="selected"></ul><div id="estimate"></div><p id="timing"></p>
     <label id="approval" hidden><input type="checkbox"> I approve paid services for this batch.</label>
     <p id="warning" role="alert"></p><div class="actions"><button id="cancel">Back</button>
     <button class="primary" id="start">Start run</button></div>

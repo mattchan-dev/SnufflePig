@@ -63,8 +63,12 @@ async function runViaBrowser(page, origin, selection) {
   await page.locator('dialog').waitFor()
   assert.deepEqual(await page.locator('#selected li').allTextContents(), selection.map(id => labels[cases.indexOf(id)]))
   await page.click('#start')
-  await page.waitForURL(origin + '/#*')
-  return new URL(page.url()).hash.slice(1)
+  await page.waitForURL(origin + '/')
+  const state = await (await fetch(origin + '/status')).json()
+  assert.equal(state.phase, 'complete')
+  const id = state.location.slice(2)
+  await page.locator('[id="' + id + '"]').waitFor()
+  return id
 }
 
 async function checkHistory(page, origin, id) {
@@ -149,10 +153,19 @@ async function checkPaidApproval(page) {
     { id: 'paused', label: 'Paused example', disabled: 'Unavailable' },
     { id: 'last', label: 'Last example', detail: '150 ms response' }
   ]
+  let hold = false
   const server = createStudioServer({
     catalog: () => ({ product: 'Approval demo', paid: true, configuration, scenarios }),
     preview: () => ({ summary: 'One test credit. Simulated billing. No charge.' }),
-    execute: batch => { executions.push(batch.selection); return '/' },
+    cancellable: true,
+    execute(batch, { signal, progress }) {
+      executions.push(batch.selection)
+      if (!hold) return '/'
+      progress(batch.selection[0])
+      progress(batch.selection[0], true)
+      progress(batch.selection[1])
+      return new Promise(resolve => signal.addEventListener('abort', () => resolve('/'), { once: true }))
+    },
     review(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       response.end(request.url === '/report' ? renderReport(entries) : historyPage({ product: 'Approval demo', studio: true, groups: [group] }))
@@ -213,6 +226,34 @@ async function checkPaidApproval(page) {
     record('Retry includes only available failed cases and needs fresh consent.',
       'Chromium opened a saved synthetic run with one pass and four failures, followed Select failed cases, reviewed and approved.',
       'Skipped first (passed), paused (disabled) and removed (absent). Selected, reviewed and executed once after new consent: ' + JSON.stringify(executions[1]))
+    hold = true
+    for (const selection of [['first', 'second'], ['last']]) {
+      await page.locator('nav a[href="/new"]').click()
+      for (const id of selection) await page.check('input[value="' + id + '"]')
+      await page.click('#review')
+      await page.check('#approval input')
+      if (selection.length === 1) assert.equal(await page.innerText('#start'), 'Queue paid run')
+      await page.click('#start')
+      await page.getByText('Running 2 of 2 · Second example').waitFor()
+    }
+    await page.getByText('Queued #1 · Last example').waitFor()
+    assert.equal(executions.length, 3)
+    await capture(page, 'run-queue')
+    await page.setViewportSize({ width: 390, height: 840 })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await capture(page, 'run-queue-mobile')
+    await page.click('.queued button')
+    await page.click('#confirm-stop')
+    await page.getByText('Cancelled · Last example').waitFor()
+    await page.click('.running button')
+    await page.click('#keep')
+    await page.click('.running button')
+    await page.click('#confirm-stop')
+    await page.getByText('Cancelled · First example, Second example').waitFor()
+    assert.equal(executions.length, 3)
+    record('Runs shows the current scenario and queue while New run stays available.',
+      'Chromium submitted two synthetic batches, removed the waiting one and cancelled the running one.',
+      'Running 2 of 2 · Second example. Queued #1 · Last example. Only the first batch launched. Both showed Cancelled. No paid provider.')
   } finally {
     server.close()
   }

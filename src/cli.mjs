@@ -79,7 +79,7 @@ function brief(entries) {
   return [...groups.values()]
 }
 
-async function runJobs(directory, jobs) {
+async function runJobs(directory, jobs, { signal, progress } = {}) {
   for (const { adapter, root } of jobs) {
     const { entry, rootVariable } = adapter.description
     if (entry) requireValue(existsSync(join(root, entry)), 'Set ' + rootVariable + ' to the required checkout')
@@ -91,11 +91,15 @@ async function runJobs(directory, jobs) {
   const ids = []
   for (const { root, adapter, attempts } of jobs) {
     for (const request of attempts) {
-      const { trace, result, build, observations, source } = await adapter.run(root, structuredClone(request), { runFolder })
+      if (signal?.aborted) break
+      progress?.(request.id)
+      const { trace, result, build, observations, source } = await adapter.run(root, structuredClone(request), { runFolder, signal })
       publish(runFolder, { ...request, build: build ?? revision(root), observations, source }, trace, result)
       ids.push(request.id)
+      progress?.(request.id, true)
     }
   }
+  if (!ids.length) signal?.throwIfAborted()
   writeJson(join(runFolder, 'run.json'), { format: 1, ids })
   const entries = loadRun(runFolder)
   writeFileSync(join(runFolder, 'report.html'), renderReport(entries), { flag: 'wx' })

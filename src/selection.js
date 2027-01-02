@@ -72,7 +72,8 @@ review.onclick = async () => {
     consent.checked = false
     start.disabled = pending.paid || Boolean(pending.blocked)
     consent.disabled = Boolean(pending.blocked)
-    start.textContent = pending.paid ? 'Start paid run' : 'Start run'
+    start.textContent = (pending.queued ? 'Queue' : 'Start') + (pending.paid ? ' paid run' : ' run')
+    find('#timing').textContent = pending.queued ? 'Starts automatically when earlier batches finish.' : 'Runs in order. You can leave this page after submitting.'
     find('#warning').textContent = pending.blocked || ''
     dialog.showModal()
   } catch (error) {
@@ -89,10 +90,10 @@ start.onclick = async () => {
   const approval = consent.checked
   dialog.close()
   refresh()
-  find('#status').textContent = 'Running the selected scenarios…'
+  find('#status').textContent = 'Submitting batch…'
   try {
-    const result = await post('/start', { ticket: pending.ticket, approval })
-    await watch(result)
+    await post('/start', { ticket: pending.ticket, approval })
+    location.assign('/')
   } catch (error) {
     find('#status').textContent = error.message
     busy = false
@@ -109,24 +110,3 @@ if (location.hash) {
   }
 }
 refresh()
-
-async function watch(batch) {
-  busy = true
-  refresh()
-  let state = batch
-  while (state.phase === 'running') {
-    find('#status').textContent = 'Running ' + state.count + (state.count === 1 ? ' scenario…' : ' scenarios…')
-    await new Promise(resolve => setTimeout(resolve, 750))
-    state = await (await fetch('/status')).json()
-    if (state.id !== batch.id) throw new Error('Run changed. Check history.')
-  }
-  if (state.phase !== 'complete') throw new Error('Run stopped. Check history for completed scenarios before trying again.')
-  location.assign(state.location)
-}
-fetch('/status').then(response => response.json()).then(state => {
-  if (state.phase === 'running' && !busy) return watch(state)
-}).catch(() => {
-  find('#status').textContent = 'Check history for the last batch.'
-  busy = false
-  refresh()
-})

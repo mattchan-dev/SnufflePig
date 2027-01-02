@@ -13,10 +13,11 @@ export function createPlanStudio(directory, job, runJobs) {
   return createStudioServer({
     catalog: () => ({ product, configuration, scenarios, paid: false }),
     preview: selection => ({ summary: selection.length + ' selected · Runs locally at no charge.' }),
-    async execute({ selection }) {
+    cancellable: true,
+    async execute({ selection }, controls) {
       const attempts = job.attempts.filter(attempt => selection.includes(attempt.id))
         .map(attempt => ({ ...attempt, setup: { ...attempt.setup, configuration } }))
-      const result = await runJobs(directory, [{ ...job, attempts }])
+      const result = await runJobs(directory, [{ ...job, attempts }], controls)
       return '/#' + basename(result.runFolder)
     },
     review(request, response) {

@@ -8,6 +8,8 @@ The root command `snuffle.mjs` calls the shared runner with the example project 
 
 - `src/cli.mjs`: Resolves plans, runs adapters and saves each attempt. Reads saved runs for inspection and comparison.
 
+- `src/queue.mjs` runs approved batches in order and signals cancellation. `src/activity.js` updates progress, controls and results in Runs.
+
 - `src/history.mjs`: Lists saved runs and renders grouped results with search, filters and links to evidence.
 
 - `src/plan-studio.mjs`: Connects an offline plan to the browser and reuses the command line runner.
