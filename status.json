@@ -1,0 +1,104 @@
+{
+ "auto_merge": {
+  "conditions": [
+   {
+    "detail": "the latest audit flags extra writers",
+    "name": "protected main verified",
+    "ok": false
+   },
+   {
+    "detail": "3 merged since the last revert or owner-override push",
+    "name": "20 certified PRs, none reverted",
+    "ok": false
+   },
+   {
+    "detail": "none",
+    "name": "nothing through a one-way door without a yes",
+    "ok": true
+   },
+   {
+    "detail": "0 to-do items left",
+    "name": "compliant (to-do list empty)",
+    "ok": true
+   },
+   {
+    "detail": "no `reviewer ... trusted=yes` row",
+    "name": "a trusted peer reviewer is set up",
+    "ok": false
+   }
+  ],
+  "enabled": false,
+  "on": false
+ },
+ "flaky": [
+  {
+   "feature": "Pear example",
+   "flagged": false,
+   "green": 3,
+   "required": false,
+   "retried": 0,
+   "retry_rate": 0.0,
+   "runs": 3
+  }
+ ],
+ "kit_version": "release-21",
+ "last_poll": {
+  "actions": [],
+  "at_once": 2,
+  "auto_merge": false,
+  "checked": [],
+  "host": "thinkpad",
+  "kit_version": "release-21",
+  "merged": [],
+  "release_pin": "pinned",
+  "release_tags": [],
+  "repo": "mattchan-dev/SnufflePig",
+  "reviewer_readiness": [
+   {
+    "at": 1798407376.40604,
+    "ok": true,
+    "problems": [],
+    "tool": "codex",
+    "version": "codex-cli 0.180.0"
+   }
+  ],
+  "tip": "6df9025f0d3c0ccf6c39480f7bba521165003254"
+ },
+ "proof_history": [
+  {
+   "at": 1798817332.6373918,
+   "feature": "Pear example",
+   "ok": true,
+   "pr": 2,
+   "retried": false
+  },
+  {
+   "at": 1798842642.8434844,
+   "feature": "Pear example",
+   "ok": true,
+   "pr": 4,
+   "retried": false
+  },
+  {
+   "at": 1798858686.6601133,
+   "feature": "Pear example",
+   "ok": true,
+   "pr": 5,
+   "retried": false
+  }
+ ],
+ "repo": "mattchan-dev/SnufflePig",
+ "stats": {
+  "auto_merges": 1,
+  "full_checks": 10,
+  "full_checks_passed": 7,
+  "mean_full_check_s": 4.2,
+  "mean_pr_to_main_s": 4364.3,
+  "merges": 3,
+  "owner_overrides": 0,
+  "reverts": 0
+ },
+ "tip": "6df9025f0d3c0ccf6c39480f7bba521165003254",
+ "todos": 0,
+ "updated": 1798909773.6151109
+}
