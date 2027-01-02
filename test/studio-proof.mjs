@@ -250,17 +250,43 @@ async function checkPaidApproval(page) {
     await page.getByText('Queued #1 · Last example').waitFor()
     assert.equal(executions.length, 3)
     await capture(page, 'run-queue')
+    await page.locator('nav a[href="/new"]').click()
+    const live = page.locator('#live')
+    await live.waitFor()
+    assert.match(await live.innerText(), /Running 2 of 2 · Second example · 1 queued · View runs/)
+    await capture(page, 'new-run-active')
+    await live.click()
+    await page.waitForURL(origin + '/')
+    await page.getByText('Queued #1 · Last example').waitFor()
+    record('New run links to live work.', 'Opened New run with one waiting batch and followed View runs.',
+      'New run showed Running 2 of 2 · Second example · 1 queued. Runs showed Last example waiting.')
     await page.setViewportSize({ width: 390, height: 840 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await capture(page, 'run-queue-mobile')
     await page.click('.queued button')
+    const other = await page.context().newPage()
+    try {
+      await other.goto(origin + '/')
+      await other.click('.queued button')
+      await other.click('#confirm-stop')
+      await other.getByText('Cancelled · Last example').waitFor()
+    } finally {
+      await other.close()
+    }
     await page.click('#confirm-stop')
+    await page.locator('#queue-error').waitFor()
+    await capture(page, 'stale-cancel')
     await page.getByText('Cancelled · Last example').waitFor()
     await page.click('.running button')
     await page.click('#keep')
     await page.click('.running button')
     await page.click('#confirm-stop')
     await page.getByText('Cancelled · First example, Second example').waitFor()
+    await page.locator('#queue-error').waitFor({ state: 'hidden' })
+    await capture(page, 'cancel-recovered')
+    record('A successful cancellation clears the previous alert.',
+      'A second tab removed the waiting batch before confirmation. Confirmed the stale request and then stopped the running batch.',
+      'The stale confirmation showed an alert. The active cancellation cleared it without a reload.')
     assert.equal(executions.length, 3)
     record('Runs shows the current scenario and queue while New run stays available.',
       'Chromium submitted two synthetic batches, removed the waiting one and cancelled the running one.',

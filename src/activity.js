@@ -101,6 +101,7 @@ if (queue) {
       const response = await fetch('/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: target.id, phase: target.phase }) })
       if (!response.ok) throw new Error()
+      error.hidden = true
     } catch {
       error.hidden = false
       error.textContent = 'Could not confirm cancellation. Check the current batch before trying again.'
