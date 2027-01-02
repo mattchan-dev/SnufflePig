@@ -1,0 +1,30 @@
+{
+ "pr": 5,
+ "head": "ac2086da3d1e24dc2baa45d87fb478b0296b4120",
+ "results": [
+  {
+   "feature": "Pear example",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 2.3,
+   "evidence_dir": "pear-example",
+   "tail": [
+    "examples/runs/2027-01-02T02-37-42.486Z-2FDUg6/report.html",
+    "{\"id\":\"pear-001\",\"contact\":[[0,true],[6000,false]],\"readings\":[[0,3],[4500,0.8],[4520,3],[6000,0]],\"commands\":[[0,\"hug\"],[4000,\"rest\"]],\"status\":\"pass\",\"questions\":0}",
+    "{\"id\":\"pear-002\",\"contact\":[[0,true],[6000,false]],\"readings\":[[0,3],[4500,0.7],[4520,3],[6000,0]],\"commands\":[[0,\"hug\"],[4000,\"rest\"],[4520,\"hug\"],[6000,\"rest\"]],\"status\":\"pass\",\"questions\":1}",
+    "2027-01-02T02-37-42.740Z-RnHDGP saved [{\"id\":\"pear-001\",\"firstHugMs\":4000,\"hugs\":1,\"questions\":0},{\"id\":\"pear-002\",\"firstHugMs\":4000,\"hugs\":2,\"questions\":1}]",
+    "/run/2027-01-02T02-37-42.740Z-RnHDGP/report#case-0 \u2192 pear-001, no question. /run/2027-01-02T02-37-42.740Z-RnHDGP/report#case-1 \u2192 pear-002, open question.",
+    "2027-01-02T02-37-42.790Z-dd6a4R saved [{\"id\":\"pear-002\",\"firstHugMs\":4000,\"hugs\":2,\"questions\":1}]",
+    "Started at 1798857462872. Completed one case, cancelled the next. Saved /run/2027-01-02T02-37-42.872Z-ZHIm1r/report#case-0. Automatically ran 2027-01-02T02-37-43.993Z-pJfbPr with timed-003.",
+    "Saved 3 of 12. No remaining work."
+   ],
+   "command": "sh test/pear-proof.sh",
+   "journey": "claim",
+   "capture": "b0a4abf12f5504a8228b2089d431e21d871af2d0e2978d9dce1613c5ffb13819",
+   "flaky": false
+  }
+ ]
+}
