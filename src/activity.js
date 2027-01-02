@@ -84,6 +84,7 @@ async function update() {
     if (!response.ok) throw new Error()
     const expanded = [...document.querySelectorAll('.snapshot[open]')].map(item => item.closest('.group').id)
     const page = new DOMParser().parseFromString(await response.text(), 'text/html')
+    find('#unavailable').replaceWith(page.querySelector('#unavailable'))
     find('.list').replaceWith(page.querySelector('.list'))
     for (const id of expanded) document.getElementById(id)?.querySelector('.snapshot')?.setAttribute('open', '')
     find('#outcome').replaceChildren(...page.querySelector('#outcome').children)

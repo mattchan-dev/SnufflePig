@@ -1,6 +1,7 @@
 import { lstatSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { setImmediate } from 'node:timers/promises'
 import { renderReport } from './report.mjs'
 import { inspect, readJson, requireValue, revision, validate } from './recording.mjs'
 
@@ -91,9 +92,17 @@ async function runJobs(directory, jobs, { signal, progress } = {}) {
   const ids = []
   for (const { root, adapter, attempts } of jobs) {
     for (const request of attempts) {
+      if (signal && ids.length) await setImmediate()
       if (signal?.aborted) break
       progress?.(request.id)
-      const { trace, result, build, observations, source } = await adapter.run(root, structuredClone(request), { runFolder, signal })
+      let recording
+      try {
+        recording = await adapter.run(root, structuredClone(request), { runFolder, signal })
+      } catch (error) {
+        if (!signal?.aborted) throw error
+        break
+      }
+      const { trace, result, build, observations, source } = recording
       publish(runFolder, { ...request, build: build ?? revision(root), observations, source }, trace, result)
       ids.push(request.id)
       progress?.(request.id, true)

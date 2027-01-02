@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { appendFileSync, cpSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +28,16 @@ async function capture(page, name) {
   if (evidence) await page.screenshot({ path: join(evidence, name + '.png'), fullPage: true })
 }
 
-async function runViaHttp(origin, selection) {
+async function waitForBatch(origin, id, ready) {
+  for (let retry = 0; retry < 120; retry++) {
+    const state = await (await fetch(origin + '/status')).json()
+    if (state.id === id && ready(state)) return state
+    await delay(50)
+  }
+  assert.fail('Batch did not reach expected state')
+}
+
+async function submit(origin, selection) {
   const html = await (await fetch(origin + '/new')).text()
   const version = html.match(/data-version="([a-f0-9]+)"/)[1]
   async function post(route, body) {
@@ -40,16 +49,16 @@ async function runViaHttp(origin, selection) {
   }
   const { ticket, paid } = await post('/preview', { selection, version })
   assert.equal(paid, false)
-  let state = await post('/start', { ticket })
-  for (let retry = 0; retry < 50 && state.phase === 'running'; retry++) {
-    await delay(50)
-    state = await (await fetch(origin + '/status')).json()
-  }
-  assert.equal(state.phase, 'complete')
+  return post('/start', { ticket })
+}
+
+async function runViaHttp(origin, selection) {
+  const batch = await submit(origin, selection)
+  const state = await waitForBatch(origin, batch.id, row => row.phase === 'complete')
   return state.location.slice(2)
 }
 
-async function runViaBrowser(page, origin, selection) {
+async function runViaBrowser(page, origin, selection, names = labels) {
   await page.goto(origin + '/new')
   assert.match(await page.innerText('.setup'), /First hug lasts at most four seconds/)
   if (selection.length === 2) {
@@ -57,15 +66,17 @@ async function runViaBrowser(page, origin, selection) {
     await page.locator('#all').blur()
     await capture(page, 'studio')
   } else {
-    await page.check('input[value="pear-002"]')
+    await page.check('input[value="' + selection[0] + '"]')
   }
   await page.click('#review')
   await page.locator('dialog').waitFor()
-  assert.deepEqual(await page.locator('#selected li').allTextContents(), selection.map(id => labels[cases.indexOf(id)]))
+  assert.deepEqual(await page.locator('#selected li').allTextContents(), selection.map(id => names[Number(id.slice(-3)) - 1]))
+  const previous = await (await fetch(origin + '/status')).json()
   await page.click('#start')
   await page.waitForURL(origin + '/')
-  const state = await (await fetch(origin + '/status')).json()
-  assert.equal(state.phase, 'complete')
+  const batch = await (await fetch(origin + '/status')).json()
+  assert.ok(batch.id && batch.id !== previous.id)
+  const state = await waitForBatch(origin, batch.id, row => row.phase === 'complete')
   const id = state.location.slice(2)
   await page.locator('[id="' + id + '"]').waitFor()
   return id
@@ -259,6 +270,102 @@ async function checkPaidApproval(page) {
   }
 }
 
+async function checkQueue(page) {
+  const inputs = [0.8, 0.7, 0.6, ...Array(12).fill(0.5)]
+  const ids = inputs.map((_, index) => 'timed-' + String(index + 1).padStart(3, '0'))
+  const names = inputs.map(value => 'Pressure dip to ' + value + ' kPa')
+  writeFileSync(join(directory, 'examples/plans/timed.json'), JSON.stringify({
+    product: 'pear', scenario: 'continuous-squeeze', setup: 'simulated-pressure',
+    cases: inputs.map(dipKPa => ({ dipKPa }))
+  }))
+  writeFileSync(join(directory, 'examples/adapters/timed.mjs'), `
+    export { description, studio, resolveCase } from './pear.mjs'
+    import { run as pear } from './pear.mjs'
+    import { setTimeout as delay } from 'node:timers/promises'
+    export function run(root, request, { signal }) {
+      const pressure = request.setup.parameters.dipKPa
+      if (pressure === 0.7) return delay(30000, null, { signal })
+      if (pressure === 0.6) return delay(400).then(() => pear(root, request))
+      if (pressure === 0.5) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 70)
+      return pear(root, request)
+    }
+  `)
+  const worker = spawn(process.execPath, ['snuffle.mjs', 'studio', 'timed'], { cwd: directory, stdio: ['ignore', 'pipe', 'inherit'] })
+  try {
+    const [output] = await once(worker.stdout, 'data', { signal: AbortSignal.timeout(5000) })
+    const { origin } = new URL(output.toString().trim())
+    async function cancel(batch) {
+      const result = await fetch(origin + '/cancel', {
+        method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: batch.id, phase: 'running' })
+      })
+      assert.equal(result.status, 200)
+    }
+    const first = await submit(origin, ids.slice(0, 2))
+    const active = await waitForBatch(origin, first.id, row => row.current === 1 && row.completed === 1)
+    const next = await submit(origin, [ids[2]])
+    assert.equal(next.phase, 'queued')
+    const before = new Set(runHistory(runs).map(run => run.id))
+    const damaged = join(runs, 'unreadable')
+    if (page) {
+      await page.setViewportSize({ width: 1200, height: 830 })
+      await page.goto(origin + '/')
+      await page.getByText('Running 2 of 2 · ' + names[1]).waitFor()
+      await page.getByText('Queued #1 · ' + names[2]).waitFor()
+      await page.getByText(/0:0[1-9] elapsed/).waitFor()
+      await capture(page, 'plan-progress')
+      await page.click('.running button')
+      mkdirSync(damaged)
+      writeFileSync(join(damaged, 'run.json'), '{}')
+      await page.click('#confirm-stop')
+    } else {
+      await delay(1100)
+      await cancel(first)
+    }
+    const finished = await waitForBatch(origin, next.id, row => row.phase === 'complete')
+    assert.equal(finished.notices[0].id, first.id)
+    assert.equal(finished.notices[0].phase, 'cancelled')
+    const advanced = finished.location.slice(2)
+    const partial = runHistory(runs).find(run => !before.has(run.id) && run.id !== 'unreadable' && run.id !== advanced)
+    assert.deepEqual(loadRun(join(runs, partial.id)).map(entry => entry.attempt.id), [ids[0]])
+    assert.deepEqual(loadRun(join(runs, advanced)).map(entry => entry.attempt.id), [ids[2]])
+    const link = '/run/' + partial.id + '/report#case-0'
+    if (page) {
+      await page.locator('#unavailable summary').waitFor()
+      await page.locator('[id="' + advanced + '"]').waitFor()
+      await capture(page, 'plan-advanced')
+      renameSync(damaged, join(directory, 'removed'))
+      const extra = await submit(origin, [ids[2]])
+      const complete = await waitForBatch(origin, extra.id, row => row.phase === 'complete')
+      await page.locator('[id="' + complete.location.slice(2) + '"]').waitFor()
+      await page.locator('#unavailable summary').waitFor({ state: 'detached' })
+      await page.locator('a[href="' + link + '"]').click()
+      await page.waitForURL(origin + link)
+      assert.equal(await page.locator('#case-0 h2').innerText(), ids[0])
+      await runViaBrowser(page, origin, [ids[2]], names)
+      record('The warning follows live results.', 'Added and removed a damaged index without leaving Runs.',
+        'The unavailable warning appeared and cleared. Opened the first saved report. Delayed run linked to its own result.')
+    } else {
+      assert.ok((await (await fetch(origin)).text()).includes(link))
+      assert.ok((await (await fetch(origin + link)).text()).includes(ids[0]))
+    }
+    record('A cancelled plan retains results and releases its queue slot.',
+      'Ran a timed pear adapter. Aborted the second attempt while a second batch waited.',
+      'Started at ' + active.started + '. Completed one case, cancelled the next. Saved ' + link + '. Automatically ran ' + advanced + ' with ' + ids[2] + '.')
+    const synchronous = await submit(origin, ids.slice(3))
+    await waitForBatch(origin, synchronous.id, row => row.completed > 0)
+    await cancel(synchronous)
+    const cancelled = await waitForBatch(origin, synchronous.id, row => row.phase === 'cancelled')
+    assert.equal(cancelled.jobs.length, 0)
+    const saved = loadRun(join(runs, runHistory(runs)[0].id))
+    assert.ok(saved.length > 0 && saved.length < 12)
+    record('Synchronous work yields to cancellation.', 'Submitted 12 synchronous scenarios and cancelled during the batch.',
+      'Saved ' + saved.length + ' of 12. No remaining work.')
+  } finally {
+    worker.kill()
+  }
+}
+
 let browser, child
 try {
   for (const entry of ['src', 'snuffle.mjs', 'examples/pear.mjs', 'examples/adapters', 'examples/plans']) {
@@ -294,6 +401,7 @@ try {
   }
   assert.equal(runHistory(runs).length, 2)
   if (page) await checkPaidApproval(page)
+  await checkQueue(page)
 } finally {
   await browser?.close()
   child?.kill()

@@ -72,7 +72,7 @@ export function historyPage({ product, groups, unavailable = [], selected, studi
     <button id="keep">Keep batch</button><button id="confirm-stop">Cancel batch</button></div></dialog>
     <div class="heading saved"><h2>Saved results</h2>` : ''}<span id="count" role="status">${items.length} ${escapeText(unit)}${items.length === 1 ? '' : 's'}</span></div>
     ${before}
-    ${unavailable.length ? `<details><summary>Could not verify ${unavailable.length} saved ${unavailable.length === 1 ? 'entry' : 'entries'}</summary>${unavailable.map(escapeText).join(', ')}</details>` : ''}
+    <div id="unavailable">${unavailable.length ? `<details><summary>Could not verify ${unavailable.length} saved ${unavailable.length === 1 ? 'entry' : 'entries'}</summary>${unavailable.map(escapeText).join(', ')}</details>` : ''}</div>
     <div class="filters" role="search">
       <label><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
