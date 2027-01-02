@@ -1,0 +1,28 @@
+{
+ "base": "fe6d2119185fed5f85d204198e79019d9b84dd7e",
+ "candidate_commit": "b52832ec85540444dd5780af53f26b76d0bba6c3",
+ "check": "full-check",
+ "checks": [
+  "settings",
+  "secrets",
+  "rules",
+  "comments",
+  "overview",
+  "docs",
+  "commits",
+  "preflight",
+  "unit",
+  "proofs"
+ ],
+ "host": "thinkpad",
+ "issued_at": "2027-01-02T02:00:33Z",
+ "kind": "kit-pass-certificate",
+ "kit_checksum": "sha256:068f1d4fa7fb07019c73991f4622cc031c5479332ae01e374d583a9d68c543c1",
+ "kit_version": "release-21",
+ "pr": 5,
+ "pr_head": "d833eda7c3a0052f100b15a21ccd7275e0e7478a",
+ "repo": "mattchan-dev/SnufflePig",
+ "signing_role": "gatekeeper",
+ "target": "main",
+ "tree": "c41b3eb2d31c0d9b25aaf6f932351b0e8767fbcb"
+}
