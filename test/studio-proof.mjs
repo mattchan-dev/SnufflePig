@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { appendFileSync, cpSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +28,16 @@ async function capture(page, name) {
   if (evidence) await page.screenshot({ path: join(evidence, name + '.png'), fullPage: true })
 }
 
-async function runViaHttp(origin, selection) {
+async function waitForBatch(origin, id, ready) {
+  for (let retry = 0; retry < 120; retry++) {
+    const state = await (await fetch(origin + '/status')).json()
+    if (state.id === id && ready(state)) return state
+    await delay(50)
+  }
+  assert.fail('Batch did not reach expected state')
+}
+
+async function submit(origin, selection) {
   const html = await (await fetch(origin + '/new')).text()
   const version = html.match(/data-version="([a-f0-9]+)"/)[1]
   async function post(route, body) {
@@ -40,16 +49,16 @@ async function runViaHttp(origin, selection) {
   }
   const { ticket, paid } = await post('/preview', { selection, version })
   assert.equal(paid, false)
-  let state = await post('/start', { ticket })
-  for (let retry = 0; retry < 50 && state.phase === 'running'; retry++) {
-    await delay(50)
-    state = await (await fetch(origin + '/status')).json()
-  }
-  assert.equal(state.phase, 'complete')
+  return post('/start', { ticket })
+}
+
+async function runViaHttp(origin, selection) {
+  const batch = await submit(origin, selection)
+  const state = await waitForBatch(origin, batch.id, row => row.phase === 'complete')
   return state.location.slice(2)
 }
 
-async function runViaBrowser(page, origin, selection) {
+async function runViaBrowser(page, origin, selection, names = labels) {
   await page.goto(origin + '/new')
   assert.match(await page.innerText('.setup'), /First hug lasts at most four seconds/)
   if (selection.length === 2) {
@@ -57,14 +66,20 @@ async function runViaBrowser(page, origin, selection) {
     await page.locator('#all').blur()
     await capture(page, 'studio')
   } else {
-    await page.check('input[value="pear-002"]')
+    await page.check('input[value="' + selection[0] + '"]')
   }
   await page.click('#review')
   await page.locator('dialog').waitFor()
-  assert.deepEqual(await page.locator('#selected li').allTextContents(), selection.map(id => labels[cases.indexOf(id)]))
+  assert.deepEqual(await page.locator('#selected li').allTextContents(), selection.map(id => names[Number(id.slice(-3)) - 1]))
+  const previous = await (await fetch(origin + '/status')).json()
   await page.click('#start')
-  await page.waitForURL(origin + '/#*')
-  return new URL(page.url()).hash.slice(1)
+  await page.waitForURL(origin + '/')
+  const batch = await (await fetch(origin + '/status')).json()
+  assert.ok(batch.id && batch.id !== previous.id)
+  const state = await waitForBatch(origin, batch.id, row => row.phase === 'complete')
+  const id = state.location.slice(2)
+  await page.locator('[id="' + id + '"]').waitFor()
+  return id
 }
 
 async function checkHistory(page, origin, id) {
@@ -149,10 +164,19 @@ async function checkPaidApproval(page) {
     { id: 'paused', label: 'Paused example', disabled: 'Unavailable' },
     { id: 'last', label: 'Last example', detail: '150 ms response' }
   ]
+  let hold = false
   const server = createStudioServer({
     catalog: () => ({ product: 'Approval demo', paid: true, configuration, scenarios }),
     preview: () => ({ summary: 'One test credit. Simulated billing. No charge.' }),
-    execute: batch => { executions.push(batch.selection); return '/' },
+    cancellable: true,
+    execute(batch, { signal, progress }) {
+      executions.push(batch.selection)
+      if (!hold) return '/'
+      progress(batch.selection[0])
+      progress(batch.selection[0], true)
+      progress(batch.selection[1])
+      return new Promise(resolve => signal.addEventListener('abort', () => resolve('/'), { once: true }))
+    },
     review(request, response) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       response.end(request.url === '/report' ? renderReport(entries) : historyPage({ product: 'Approval demo', studio: true, groups: [group] }))
@@ -213,8 +237,158 @@ async function checkPaidApproval(page) {
     record('Retry includes only available failed cases and needs fresh consent.',
       'Chromium opened a saved synthetic run with one pass and four failures, followed Select failed cases, reviewed and approved.',
       'Skipped first (passed), paused (disabled) and removed (absent). Selected, reviewed and executed once after new consent: ' + JSON.stringify(executions[1]))
+    hold = true
+    for (const selection of [['first', 'second'], ['last']]) {
+      await page.locator('nav a[href="/new"]').click()
+      for (const id of selection) await page.check('input[value="' + id + '"]')
+      await page.click('#review')
+      await page.check('#approval input')
+      if (selection.length === 1) assert.equal(await page.innerText('#start'), 'Queue paid run')
+      await page.click('#start')
+      await page.getByText('Running 2 of 2 · Second example').waitFor()
+    }
+    await page.getByText('Queued #1 · Last example').waitFor()
+    assert.equal(executions.length, 3)
+    await capture(page, 'run-queue')
+    await page.locator('nav a[href="/new"]').click()
+    const live = page.locator('#live')
+    await live.waitFor()
+    assert.match(await live.innerText(), /Running 2 of 2 · Second example · 1 queued · View runs/)
+    await capture(page, 'new-run-active')
+    await live.click()
+    await page.waitForURL(origin + '/')
+    await page.getByText('Queued #1 · Last example').waitFor()
+    record('New run links to live work.', 'Opened New run with one waiting batch and followed View runs.',
+      'New run showed Running 2 of 2 · Second example · 1 queued. Runs showed Last example waiting.')
+    await page.setViewportSize({ width: 390, height: 840 })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await capture(page, 'run-queue-mobile')
+    await page.click('.queued button')
+    const other = await page.context().browser().newPage()
+    try {
+      await other.goto(origin + '/')
+      await other.click('.queued button')
+      await other.click('#confirm-stop')
+      await other.getByText('Cancelled · Last example').waitFor()
+    } finally {
+      await other.close()
+    }
+    await page.click('#confirm-stop')
+    await page.locator('#queue-error').waitFor()
+    await capture(page, 'stale-cancel')
+    await page.getByText('Cancelled · Last example').waitFor()
+    await page.click('.running button')
+    await page.click('#keep')
+    await page.click('.running button')
+    await page.click('#confirm-stop')
+    await page.getByText('Cancelled · First example, Second example').waitFor()
+    await page.locator('#queue-error').waitFor({ state: 'hidden' })
+    await capture(page, 'cancel-recovered')
+    record('A successful cancellation clears the previous alert.',
+      'A second tab removed the waiting batch before confirmation. Confirmed the stale request and then stopped the running batch.',
+      'The stale confirmation showed an alert. The active cancellation cleared it without a reload.')
+    assert.equal(executions.length, 3)
+    record('Runs shows the current scenario and queue while New run stays available.',
+      'Chromium submitted two synthetic batches, removed the waiting one and cancelled the running one.',
+      'Running 2 of 2 · Second example. Queued #1 · Last example. Only the first batch launched. Both showed Cancelled. No paid provider.')
   } finally {
     server.close()
+  }
+}
+
+async function checkQueue(page) {
+  const inputs = [0.8, 0.7, 0.6, ...Array(12).fill(0.5)]
+  const ids = inputs.map((_, index) => 'timed-' + String(index + 1).padStart(3, '0'))
+  const names = inputs.map(value => 'Pressure dip to ' + value + ' kPa')
+  writeFileSync(join(directory, 'examples/plans/timed.json'), JSON.stringify({
+    product: 'pear', scenario: 'continuous-squeeze', setup: 'simulated-pressure',
+    cases: inputs.map(dipKPa => ({ dipKPa }))
+  }))
+  writeFileSync(join(directory, 'examples/adapters/timed.mjs'), `
+    export { description, studio, resolveCase } from './pear.mjs'
+    import { run as pear } from './pear.mjs'
+    import { setTimeout as delay } from 'node:timers/promises'
+    export function run(root, request, { signal }) {
+      const pressure = request.setup.parameters.dipKPa
+      if (pressure === 0.7) return delay(30000, null, { signal })
+      if (pressure === 0.6) return delay(400).then(() => pear(root, request))
+      if (pressure === 0.5) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 70)
+      return pear(root, request)
+    }
+  `)
+  const worker = spawn(process.execPath, ['snuffle.mjs', 'studio', 'timed'], { cwd: directory, stdio: ['ignore', 'pipe', 'inherit'] })
+  try {
+    const [output] = await once(worker.stdout, 'data', { signal: AbortSignal.timeout(5000) })
+    const { origin } = new URL(output.toString().trim())
+    async function cancel(batch) {
+      const result = await fetch(origin + '/cancel', {
+        method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: batch.id, phase: 'running' })
+      })
+      assert.equal(result.status, 200)
+    }
+    const first = await submit(origin, ids.slice(0, 2))
+    const active = await waitForBatch(origin, first.id, row => row.current === 1 && row.completed === 1)
+    const next = await submit(origin, [ids[2]])
+    assert.equal(next.phase, 'queued')
+    const before = new Set(runHistory(runs).map(run => run.id))
+    const damaged = join(runs, 'unreadable')
+    if (page) {
+      await page.setViewportSize({ width: 1200, height: 830 })
+      await page.goto(origin + '/')
+      await page.getByText('Running 2 of 2 · ' + names[1]).waitFor()
+      await page.getByText('Queued #1 · ' + names[2]).waitFor()
+      await page.getByText(/0:0[1-9] elapsed/).waitFor()
+      await capture(page, 'plan-progress')
+      await page.click('.running button')
+      mkdirSync(damaged)
+      writeFileSync(join(damaged, 'run.json'), '{}')
+      await page.click('#confirm-stop')
+    } else {
+      await delay(1100)
+      await cancel(first)
+    }
+    const finished = await waitForBatch(origin, next.id, row => row.phase === 'complete')
+    assert.equal(finished.notices[0].id, first.id)
+    assert.equal(finished.notices[0].phase, 'cancelled')
+    const advanced = finished.location.slice(2)
+    const partial = runHistory(runs).find(run => !before.has(run.id) && run.id !== 'unreadable' && run.id !== advanced)
+    assert.deepEqual(loadRun(join(runs, partial.id)).map(entry => entry.attempt.id), [ids[0]])
+    assert.deepEqual(loadRun(join(runs, advanced)).map(entry => entry.attempt.id), [ids[2]])
+    const link = '/run/' + partial.id + '/report#case-0'
+    if (page) {
+      await page.locator('#unavailable summary').waitFor()
+      await page.locator('[id="' + advanced + '"]').waitFor()
+      await capture(page, 'plan-advanced')
+      renameSync(damaged, join(directory, 'removed'))
+      const extra = await submit(origin, [ids[2]])
+      const complete = await waitForBatch(origin, extra.id, row => row.phase === 'complete')
+      await page.locator('[id="' + complete.location.slice(2) + '"]').waitFor()
+      await page.locator('#unavailable summary').waitFor({ state: 'detached' })
+      await page.locator('a[href="' + link + '"]').click()
+      await page.waitForURL(origin + link)
+      assert.equal(await page.locator('#case-0 h2').innerText(), ids[0])
+      await runViaBrowser(page, origin, [ids[2]], names)
+      record('The warning follows live results.', 'Added and removed a damaged index without leaving Runs.',
+        'The unavailable warning appeared and cleared. Opened the first saved report. Delayed run linked to its own result.')
+    } else {
+      assert.ok((await (await fetch(origin)).text()).includes(link))
+      assert.ok((await (await fetch(origin + link)).text()).includes(ids[0]))
+    }
+    record('A cancelled plan retains results and releases its queue slot.',
+      'Ran a timed pear adapter. Aborted the second attempt while a second batch waited.',
+      'Started at ' + active.started + '. Completed one case, cancelled the next. Saved ' + link + '. Automatically ran ' + advanced + ' with ' + ids[2] + '.')
+    const synchronous = await submit(origin, ids.slice(3))
+    await waitForBatch(origin, synchronous.id, row => row.completed > 0)
+    await cancel(synchronous)
+    const cancelled = await waitForBatch(origin, synchronous.id, row => row.phase === 'cancelled')
+    assert.equal(cancelled.jobs.length, 0)
+    const saved = loadRun(join(runs, runHistory(runs)[0].id))
+    assert.ok(saved.length > 0 && saved.length < 12)
+    record('Synchronous work yields to cancellation.', 'Submitted 12 synchronous scenarios and cancelled during the batch.',
+      'Saved ' + saved.length + ' of 12. No remaining work.')
+  } finally {
+    worker.kill()
   }
 }
 
@@ -253,6 +427,7 @@ try {
   }
   assert.equal(runHistory(runs).length, 2)
   if (page) await checkPaidApproval(page)
+  await checkQueue(page)
 } finally {
   await browser?.close()
   child?.kill()

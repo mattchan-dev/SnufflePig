@@ -155,7 +155,9 @@ node snuffle.mjs run pear
 
 You’ll see two passing checks, one hug in the first case and two in the second. Open the printed `report.html` path in a browser. Select a case and follow its evidence links to see when each command changed. Each run has its own folder. Change a pressure in [the plan](examples/plans/pear.json) and run it again.
 
-To choose a batch in your browser, run `node snuffle.mjs studio pear` and open the local address it prints. Select one pressure dip or both. Check the diagram, choose **Review run**, then **Start run**. Open a result in **History** to see the commands. The example runs locally for free.
+To choose a batch in your browser, run `node snuffle.mjs studio pear` and open the local address it prints. Select one pressure dip or both. Check the diagram, choose **Review run**, then **Start run**. Open a result in **Runs** to see the commands. The example runs locally for free.
+
+**Runs** shows the active batch, waiting batches and saved results. Use **New run** to review another batch while work continues. Batches run one at a time in approval order. Remove waiting batches or cancel an active batch when the adapter supports it. The local plan runner checks cancellation between scenarios. Leaving the page keeps the queue running. Stopping Studio drops waiting batches.
 
 **Prefer a visual walkthrough?** [Download the project](https://github.com/mattchan-dev/snufflepig/archive/refs/heads/main.zip), unzip it and open `docs/quick-guide.html` in your browser. Try both pressure readings.
 
