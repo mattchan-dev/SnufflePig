@@ -264,7 +264,7 @@ async function checkPaidApproval(page) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await capture(page, 'run-queue-mobile')
     await page.click('.queued button')
-    const other = await page.context().newPage()
+    const other = await page.context().browser().newPage()
     try {
       await other.goto(origin + '/')
       await other.click('.queued button')
